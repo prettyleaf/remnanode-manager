@@ -52,7 +52,13 @@ function ProviderProbe({ node, provider }: { node: NodeView; provider: ProbeProv
   const checked = parseTime(probe?.checkedAt)
   // The clock ticks every 15 s; a fresh result must not read as "in 3 seconds".
   const checkedText = checked && t("probe.checked", { time: formatRelative(checked, Math.max(now, checked.getTime()), lang) })
-  const meta = [checkedText, probe && !probe.manual && t("probe.auto"), probe?.cost && t("probe.cost", { price: formatRub(probe.cost, lang) })]
+  const meta = [
+    checkedText,
+    probe && !probe.manual && t("probe.auto"),
+    // A non-breaking hyphen keeps a name like "se-sto-02" on one line.
+    probe?.sharedWith && t("probe.shared", { node: probe.sharedWith.replaceAll("-", "\u2011") }),
+    probe?.cost && t("probe.cost", { price: formatRub(probe.cost, lang) }),
+  ]
     .filter(Boolean)
     .join(" · ")
 

@@ -58,39 +58,60 @@ func lookupIPv4(ctx context.Context, host string) ([]netip.Addr, error) {
 	return net.DefaultResolver.LookupNetIP(ctx, "ip4", host)
 }
 
-// publicTarget returns the first candidate reachable from the internet: a
-// public IPv4 literal, or a name that resolves to one. The node's own
-// address comes first; a node the panel reaches by a private address is
-// checked through the addresses of its hosts, which clients connect to.
-func (c *Checker) publicTarget(ctx context.Context, candidates []string) (string, error) {
+// Host addresses that never lead to the node from outside: Remnawave
+// placeholder hosts and names inside Tailscale or NetBird networks. They are
+// skipped without a DNS lookup.
+var skippedHostSuffixes = []string{".ts.net", ".netbird.cloud", ".netbird.selfhosted"}
+
+// skipReason tells why an address is not worth checking, or "" when it is.
+func skipReason(address string) string {
+	a := strings.ToLower(strings.TrimSuffix(strings.TrimSpace(address), "."))
+	switch {
+	case a == "":
+		return "empty"
+	case strings.Contains(a, "virt.host"):
+		return "a virt.host placeholder"
+	}
+	for _, suf := range skippedHostSuffixes {
+		if strings.HasSuffix(a, suf) {
+			return "inside a Tailscale or NetBird network"
+		}
+	}
+	if ip, err := netip.ParseAddr(a); err == nil && !publicIPv4(ip) {
+		return "not a public IPv4 address"
+	}
+	return ""
+}
+
+// publicTarget returns the first candidate reachable from the internet, with
+// the public IPv4 address it stands for: the literal itself, or the first
+// public address a name resolves to. The node's own address comes first; a
+// node the panel reaches by a private address is checked through the
+// addresses of its hosts, which clients connect to.
+func (c *Checker) publicTarget(ctx context.Context, candidates []probeCandidate) (probeCandidate, netip.Addr, error) {
 	var why []string
 	for _, cand := range candidates {
-		if a, err := netip.ParseAddr(cand); err == nil {
-			if publicIPv4(a) {
-				return cand, nil
-			}
-			why = append(why, cand+" is not a public IPv4 address")
+		if r := skipReason(cand.address); r != "" {
+			why = append(why, fmt.Sprintf("%s is %s", cand.address, r))
 			continue
 		}
-		addrs, err := c.lookupIP(ctx, cand)
+		if a, err := netip.ParseAddr(cand.address); err == nil {
+			return cand, a.Unmap(), nil
+		}
+		addrs, err := c.lookupIP(ctx, cand.address)
 		if err != nil {
-			why = append(why, fmt.Sprintf("%s does not resolve", cand))
+			why = append(why, cand.address+" does not resolve")
 			continue
 		}
-		public := false
 		for _, a := range addrs {
 			if publicIPv4(a) {
-				public = true
-				break
+				return cand, a.Unmap(), nil
 			}
 		}
-		if public {
-			return cand, nil
-		}
-		why = append(why, cand+" resolves only to private addresses")
+		why = append(why, cand.address+" resolves only to private addresses")
 	}
 	if len(why) == 0 {
-		return "", fmt.Errorf("%w: the node has no address", ErrNoPublicAddress)
+		return probeCandidate{}, netip.Addr{}, fmt.Errorf("%w: the node has no address", ErrNoPublicAddress)
 	}
-	return "", fmt.Errorf("%w: %s", ErrNoPublicAddress, strings.Join(why, "; "))
+	return probeCandidate{}, netip.Addr{}, fmt.Errorf("%w: %s", ErrNoPublicAddress, strings.Join(why, "; "))
 }

@@ -52,6 +52,8 @@ export interface NodeProbe {
   units?: ProbeUnit[]
   /** bschekbot only: price in kopecks. */
   cost?: number
+  /** The node whose check of the same address this result reuses. */
+  sharedWith?: string
 }
 
 export interface BschekUnit {
