@@ -28,6 +28,7 @@ const (
 	EventNodeUnblocked    = "node_unblocked"
 	EventHostsBlocked     = "hosts_blocked"
 	EventBlockGuard       = "block_guard"
+	EventNodeProbe        = "node_probe"
 	EventError            = "error"
 )
 
@@ -37,6 +38,7 @@ var EventTypes = []string{
 	EventHostsDisabled,
 	EventTrafficLimit,
 	EventNodeBlocked,
+	EventNodeProbe,
 	EventNodeUnblocked,
 	EventHostsBlocked,
 	EventHostsEnabled,
@@ -96,6 +98,41 @@ type Block struct {
 	// Hosts are only disabled when this is on, DisableMinutes after the report.
 	DisableHosts   bool `json:"disableHosts"`
 	DisableMinutes int  `json:"disableMinutes"`
+	// Hosts of a suspected block are disabled only after a check from inside
+	// Russia (Latency Lab or bschekbot) confirmed it. Takes effect while at
+	// least one of them is set up.
+	RequireConfirm bool `json:"requireConfirm"`
+}
+
+// LatencyLab confirms a suspected block from inside Russia with the TSPU
+// check of the Latency Lab API (https://latencylab.ru/api.html).
+type LatencyLab struct {
+	Enabled bool   `json:"enabled"`
+	APIKey  string `json:"apiKey,omitempty"`
+}
+
+// Ready: probes can run.
+func (l LatencyLab) Ready() bool {
+	return l.Enabled && l.APIKey != ""
+}
+
+// Bschek confirms a suspected block with TCP probes from Russian mobile
+// operators through the bschekbot API (https://bsbord.com/v1/docs).
+type Bschek struct {
+	Enabled bool   `json:"enabled"`
+	APIKey  string `json:"apiKey,omitempty"`
+	// Probe units ("mts|цфо|off"), each a separate paid check. Nothing runs
+	// without a selection: an empty list would mean every unit to the API.
+	Units []string `json:"units"`
+}
+
+func (b Bschek) Ready() bool {
+	return b.Enabled && b.APIKey != "" && len(b.Units) > 0
+}
+
+// ProbesReady: at least one service can check a node from inside Russia.
+func (s Settings) ProbesReady() bool {
+	return s.LatencyLab.Ready() || s.Bschek.Ready()
 }
 
 type Mihomo struct {
@@ -127,13 +164,15 @@ type General struct {
 }
 
 type Settings struct {
-	Panel    Panel    `json:"panel"`
-	Checker  Checker  `json:"checker"`
-	Traffic  Traffic  `json:"traffic"`
-	Block    Block    `json:"block"`
-	Mihomo   Mihomo   `json:"mihomo"`
-	Telegram Telegram `json:"telegram"`
-	General  General  `json:"general"`
+	Panel      Panel      `json:"panel"`
+	Checker    Checker    `json:"checker"`
+	Traffic    Traffic    `json:"traffic"`
+	Block      Block      `json:"block"`
+	LatencyLab LatencyLab `json:"latencyLab"`
+	Bschek     Bschek     `json:"bschek"`
+	Mihomo     Mihomo     `json:"mihomo"`
+	Telegram   Telegram   `json:"telegram"`
+	General    General    `json:"general"`
 }
 
 var DefaultTemplates = map[string]string{
@@ -149,6 +188,7 @@ var DefaultTemplates = map[string]string{
 	EventNodeBlocked:      "🚫 <b>Похоже, ноду заблокировали</b>\n\n🖥 {node} <code>{node_address}</code>\n👥 Онлайн: {online}, обычно {usual}\n\nНода на связи с панелью, но пользователи пропали.\n{action}",
 	EventNodeUnblocked:    "✅ <b>Онлайн на ноде восстановился</b>\n\n🖥 {node} <code>{node_address}</code>\n👥 Онлайн: {online}, до падения {usual}\n⏱ Без пользователей: {duration}",
 	EventHostsBlocked:     "🚫 <b>Хосты отключены: подозрение на блокировку</b>{dry_run}\n\n{hosts}\n\nПричина: онлайн на нодах упал и не вернулся за {disable_minutes} мин.",
+	EventNodeProbe:        "🔎 <b>Проверка из РФ: {provider}</b>\n\n🖥 {node} <code>{target}</code>\n{verdict}\n<i>{note}</i>",
 	EventBlockGuard:       "🛡 <b>Онлайн упал сразу на {drop_nodes} из {total_nodes} нод</b>\n\nЭто похоже на общую проблему (отключение мобильного интернета, сбой статистики панели), а не на блокировку отдельных нод. Пока это продолжается, блокировки не фиксируются.",
 	EventError:            "❗ <b>Ошибка</b>\n\n{error}",
 }
@@ -185,6 +225,7 @@ func Default() Settings {
 			CleanRules:         true,
 			EmptyGroupFallback: "DIRECT",
 		},
+		Bschek: Bschek{Units: []string{}},
 		Telegram: Telegram{
 			ChatIDs: []string{},
 			APIURL:  "https://api.telegram.org",
@@ -233,6 +274,9 @@ func (s *Settings) FillDefaults() {
 	}
 	if s.Mihomo.TemplateTypes == nil {
 		s.Mihomo.TemplateTypes = d.Mihomo.TemplateTypes
+	}
+	if s.Bschek.Units == nil {
+		s.Bschek.Units = []string{}
 	}
 	if s.Mihomo.TemplateUUIDs == nil {
 		s.Mihomo.TemplateUUIDs = []string{}
@@ -335,6 +379,9 @@ func (s *Settings) Normalize() {
 	}
 	s.Panel.Headers = headers
 	s.Telegram.BotToken = strings.TrimSpace(s.Telegram.BotToken)
+	s.LatencyLab.APIKey = strings.TrimSpace(s.LatencyLab.APIKey)
+	s.Bschek.APIKey = strings.TrimSpace(s.Bschek.APIKey)
+	s.Bschek.Units = cleanList(s.Bschek.Units)
 	s.Telegram.ThreadID = strings.TrimSpace(s.Telegram.ThreadID)
 	s.Telegram.APIURL = strings.TrimRight(strings.TrimSpace(s.Telegram.APIURL), "/")
 	s.Telegram.Proxy = strings.TrimSpace(s.Telegram.Proxy)

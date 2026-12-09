@@ -54,6 +54,8 @@ type NodeView struct {
 	// Users online; nil while the node is not up or the panel does not say.
 	Online *int      `json:"online"`
 	Block  BlockView `json:"block"`
+	// The latest checks from inside Russia, one per service.
+	Probes []*Probe `json:"probes,omitempty"`
 }
 
 // BlockView is the online drop of a node that stays connected.
@@ -100,8 +102,19 @@ type HostView struct {
 
 func (c *Checker) Snapshot() Snapshot {
 	c.mu.RLock()
-	defer c.mu.RUnlock()
-	return c.snapshot
+	snap := c.snapshot
+	c.mu.RUnlock()
+	// Probes finish between cycles; show them as soon as they do.
+	probes := c.probeViews()
+	if len(probes) > 0 {
+		nodes := make([]NodeView, len(snap.Nodes))
+		copy(nodes, snap.Nodes)
+		for i := range nodes {
+			nodes[i].Probes = probes[nodes[i].UUID]
+		}
+		snap.Nodes = nodes
+	}
+	return snap
 }
 
 func (c *Checker) buildSnapshot(cfg settings.Settings, nodes []remnawave.Node, hosts []remnawave.Host, states map[string]*store.NodeState, managed map[string]*store.ManagedHost, ev evaluator) {
