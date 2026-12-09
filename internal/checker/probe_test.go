@@ -239,3 +239,51 @@ func TestBschekMinorityDoesNotConfirm(t *testing.T) {
 		t.Fatal("one blocked unit out of three disabled the host")
 	}
 }
+
+func TestProbeSharedAddress(t *testing.T) {
+	// Both fake nodes live on 1.1.1.1: one block check must answer for both.
+	c, panel, clk, st := blockSetup(t, func(s *settings.Settings) {
+		s.Block.DisableHosts = true
+		s.Block.DisableMinutes = 10
+		s.Block.RequireConfirm = true
+		s.Block.GuardPercent = 0
+		s.Bschek = settings.Bschek{Enabled: true, APIKey: "bsk_live_test", Units: []string{"mts|цфо|off", "beeline|пфо|off", "megafon|цфо|off"}}
+	})
+	fake := &fakeBschek{blocked: 3}
+	srv := httptest.NewServer(fake)
+	t.Cleanup(srv.Close)
+	c.probeURLs[ProviderBschek] = srv.URL
+
+	cycles(c, clk, 40)
+	panel.setOnline(nodeA, 0)
+	panel.setOnline(nodeB, 0)
+	cycles(c, clk, 6)
+	waitProbes(t, c)
+	if eventCount(t, st, "node_blocked") != 2 {
+		t.Fatal("both blocks not reported")
+	}
+	if fake.count() != 1 {
+		t.Fatalf("two nodes on one address must be checked once, got %d calls", fake.count())
+	}
+	a, b := nodeView(c, nodeA).Probes, nodeView(c, nodeB).Probes
+	if len(a) != 1 || len(b) != 1 || a[0].Outcome != OutcomeBlocked || b[0].Outcome != OutcomeBlocked {
+		t.Fatalf("both nodes need the verdict: %+v %+v", a, b)
+	}
+	if (a[0].SharedWith == "") == (b[0].SharedWith == "") {
+		t.Fatalf("exactly one node must reuse the other's check: %q %q", a[0].SharedWith, b[0].SharedWith)
+	}
+	if (a[0].Cost == 0) == (b[0].Cost == 0) {
+		t.Fatalf("the cost belongs to the node that paid: %d %d", a[0].Cost, b[0].Cost)
+	}
+	cycles(c, clk, 11)
+	if !panel.hostDisabled(hostA) || !panel.hostDisabled(hostB) {
+		t.Fatal("the shared confirmation must disable both nodes' hosts")
+	}
+
+	// A manual check never reuses: it is what the button promises.
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	if _, err := c.ProbeNode(ctx, nodeB, ProviderBschek); err != nil || fake.count() != 2 {
+		t.Fatalf("manual check must call the service again (calls %d, %v)", fake.count(), err)
+	}
+}

@@ -58,26 +58,29 @@ type Checker struct {
 
 	// Checks of suspected blocks from inside Russia, kept in memory:
 	// provider -> node -> latest probe.
-	probeMu    sync.Mutex
-	probes     map[string]map[string]*Probe
-	probeSpecs map[string]probeSpec
-	probeSems  map[string]chan struct{}
-	probeURLs  map[string]string // base URLs per provider; empty means the real service
-	lookupIP   func(context.Context, string) ([]netip.Addr, error)
+	probeMu sync.Mutex
+	probes  map[string]map[string]*Probe
+	// provider -> "ip:port" -> the latest paid check of that address
+	probeShared map[string]map[string]*sharedProbe
+	probeSpecs  map[string]probeSpec
+	probeSems   map[string]chan struct{}
+	probeURLs   map[string]string // base URLs per provider; empty means the real service
+	lookupIP    func(context.Context, string) ([]netip.Addr, error)
 }
 
 func New(st *store.Store, tg *notify.Telegram, log *slog.Logger, version string) *Checker {
 	return &Checker{
-		store:     st,
-		tg:        tg,
-		log:       log,
-		version:   version,
-		trigger:   make(chan struct{}, 1),
-		now:       time.Now,
-		probes:    map[string]map[string]*Probe{},
-		probeSems: map[string]chan struct{}{ProviderLatencyLab: make(chan struct{}, 1), ProviderBschek: make(chan struct{}, 1)},
-		probeURLs: map[string]string{},
-		lookupIP:  lookupIPv4,
+		store:       st,
+		tg:          tg,
+		log:         log,
+		version:     version,
+		trigger:     make(chan struct{}, 1),
+		now:         time.Now,
+		probes:      map[string]map[string]*Probe{},
+		probeShared: map[string]map[string]*sharedProbe{},
+		probeSems:   map[string]chan struct{}{ProviderLatencyLab: make(chan struct{}, 1), ProviderBschek: make(chan struct{}, 1)},
+		probeURLs:   map[string]string{},
+		lookupIP:    lookupIPv4,
 	}
 }
 
