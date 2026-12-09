@@ -1,5 +1,6 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query"
 import { api } from "./api"
+import { statusPollInterval } from "./check-state"
 import type { AboutResponse, AppEvent, AuthState, SettingsResponse, StatusResponse } from "./types"
 
 export function useAuthState() {
@@ -14,7 +15,7 @@ export function useStatus() {
   return useQuery({
     queryKey: ["status"],
     queryFn: () => api<StatusResponse>("/status"),
-    refetchInterval: 5_000,
+    refetchInterval: (query) => statusPollInterval(query.state.data),
   })
 }
 

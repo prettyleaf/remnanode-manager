@@ -44,3 +44,7 @@ go.work.sum
 
 # Playwright MCP artifacts
 .playwright-mcp/
+
+# Impeccable: review captures and hook cache are local
+.impeccable/review/
+.impeccable/hook.cache.json

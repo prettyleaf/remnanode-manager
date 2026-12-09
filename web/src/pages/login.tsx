@@ -1,15 +1,32 @@
-import { useState, type FormEvent } from "react"
+import { useState, type ComponentProps, type FormEvent } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
-import { ActivityIcon, Loader2Icon } from "lucide-react"
+import { LoaderCircleIcon, LockIcon, LogInIcon, UserIcon, UserPlusIcon } from "lucide-react"
 
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { LanguageToggle, ModeToggle } from "@/components/preferences"
+import { buttonVariants } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { LanguageSwitcher, ThemeSwitcher } from "@/components/preferences"
 import { post } from "@/lib/api"
 import { useI18n } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
+
+function IconField({
+  id,
+  label,
+  icon: Icon,
+  invalid,
+  ...props
+}: ComponentProps<"input"> & { id: string; label: string; icon: typeof UserIcon; invalid?: boolean }) {
+  return (
+    <div className="relative grid gap-1">
+      <Icon className="pointer-events-none absolute top-3 left-3 size-4 text-muted-foreground" />
+      <Label className="sr-only" htmlFor={id}>
+        {label}
+      </Label>
+      <Input id={id} placeholder={label} aria-invalid={invalid || undefined} className="ps-9" {...props} />
+    </div>
+  )
+}
 
 export function LoginPage({ setup }: { setup: boolean }) {
   const { t } = useI18n()
@@ -35,71 +52,69 @@ export function LoginPage({ setup }: { setup: boolean }) {
     submit.mutate()
   }
 
+  const SubmitIcon = setup ? UserPlusIcon : LogInIcon
+
   return (
-    <div className="flex min-h-svh flex-col items-center justify-center bg-muted/40 p-4">
-      <div className="mb-6 flex items-center gap-2.5">
-        <div className="flex size-9 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-          <ActivityIcon className="size-5" />
-        </div>
-        <span className="text-lg font-semibold">{t("app.name")}</span>
+    <div className="grid min-h-svh items-center py-12">
+      <div className="absolute top-3 right-3 flex items-center">
+        <LanguageToggle />
+        <ModeToggle />
       </div>
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle>{setup ? t("auth.setup") : t("auth.login")}</CardTitle>
-          <CardDescription>{setup ? t("auth.setupDesc") : t("auth.loginDesc")}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onSubmit} className="flex flex-col gap-4">
-            {error && (
-              <Alert variant="destructive">
-                <AlertDescription>{error}</AlertDescription>
-              </Alert>
-            )}
-            <div className="grid gap-2">
-              <Label htmlFor="username">{t("auth.username")}</Label>
-              <Input
-                id="username"
-                autoComplete="username"
-                autoFocus
-                required
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-              />
-            </div>
-            <div className="grid gap-2">
-              <Label htmlFor="password">{t("auth.password")}</Label>
-              <Input
-                id="password"
-                type="password"
-                autoComplete={setup ? "new-password" : "current-password"}
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </div>
-            {setup && (
-              <div className="grid gap-2">
-                <Label htmlFor="confirm">{t("auth.passwordConfirm")}</Label>
-                <Input
-                  id="confirm"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                />
-              </div>
-            )}
-            <Button type="submit" className="w-full" disabled={submit.isPending}>
-              {submit.isPending && <Loader2Icon className="animate-spin" />}
-              {setup ? t("auth.create") : t("auth.signIn")}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-      <div className="mt-4 flex items-center gap-2">
-        <LanguageSwitcher />
-        <ThemeSwitcher />
+      <div className="mx-auto grid w-full max-w-[21.5em] gap-5 px-4">
+        <div className="text-center">
+          <h1 className="mb-3 flex items-baseline justify-center gap-2 text-[1.7rem] leading-none tracking-tight">
+            <span className="font-bold">remnanode</span>
+            <span className="font-medium text-muted-foreground">manager</span>
+          </h1>
+          <p className="text-sm text-pretty text-muted-foreground">{setup ? t("auth.setupDesc") : t("auth.loginDesc")}</p>
+        </div>
+        <form onSubmit={onSubmit} className="grid gap-2.5">
+          <IconField
+            id="username"
+            label={t("auth.username")}
+            icon={UserIcon}
+            autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            autoFocus
+            required
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+          />
+          <IconField
+            id="password"
+            type="password"
+            label={t("auth.password")}
+            icon={LockIcon}
+            invalid={!!error}
+            autoComplete={setup ? "new-password" : "current-password"}
+            required
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          {setup && (
+            <IconField
+              id="confirm"
+              type="password"
+              label={t("auth.passwordConfirm")}
+              icon={LockIcon}
+              invalid={!!error}
+              autoComplete="new-password"
+              required
+              value={confirm}
+              onChange={(e) => setConfirm(e.target.value)}
+            />
+          )}
+          {error && (
+            <p role="alert" className="px-1 text-xs text-red-600 dark:text-red-400">
+              {error}
+            </p>
+          )}
+          <button type="submit" className={cn(buttonVariants(), "mt-1")} disabled={submit.isPending}>
+            {submit.isPending ? <LoaderCircleIcon className="animate-spin" /> : <SubmitIcon />}
+            {setup ? t("auth.create") : t("auth.signIn")}
+          </button>
+        </form>
       </div>
     </div>
   )

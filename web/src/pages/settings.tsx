@@ -2,15 +2,30 @@ import { useMemo, useState, type ReactNode } from "react"
 import { useSearchParams } from "react-router"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { toast } from "sonner"
-import { BellOffIcon, CheckCircle2Icon, Loader2Icon, PlusIcon, RotateCcwIcon, SendIcon, Trash2Icon, XCircleIcon } from "lucide-react"
+import {
+  BellIcon,
+  BellOffIcon,
+  ChartNoAxesColumnIcon,
+  CheckCircle2Icon,
+  FileCode2Icon,
+  GaugeIcon,
+  LoaderCircleIcon,
+  PlugIcon,
+  PlusIcon,
+  RotateCcwIcon,
+  SendIcon,
+  ShieldAlertIcon,
+  Trash2Icon,
+  UserCogIcon,
+  XCircleIcon,
+} from "lucide-react"
 
-import { PageHeader } from "@/components/app-shell"
 import { NodeOnline } from "@/components/online"
 import { TrafficBar } from "@/components/traffic"
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button, buttonVariants } from "@/components/ui/button"
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -18,13 +33,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Switch } from "@/components/ui/switch"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Textarea } from "@/components/ui/textarea"
 import { api, put, post } from "@/lib/api"
 import { useNow } from "@/lib/format"
 import { useI18n, type TKey } from "@/lib/i18n"
 import { useAuthState, useSettings, useStatus } from "@/lib/queries"
 import type { PanelInfo, Settings, SettingsResponse, SubscriptionTemplate } from "@/lib/types"
+import { cn } from "@/lib/utils"
 
 const placeholders: Record<string, string[]> = {
   node_down: ["node", "node_address", "message", "hosts_count", "down_minutes"],
@@ -41,6 +56,38 @@ const placeholders: Record<string, string[]> = {
   guard_triggered: ["down_nodes", "total_nodes", "percent"],
   block_guard: ["drop_nodes", "total_nodes"],
   error: ["error"],
+}
+
+const sections: { tab: string; label: TKey; icon: typeof PlugIcon }[] = [
+  { tab: "panel", label: "settings.tab.panel", icon: PlugIcon },
+  { tab: "checker", label: "settings.tab.checker", icon: ChartNoAxesColumnIcon },
+  { tab: "traffic", label: "settings.tab.traffic", icon: GaugeIcon },
+  { tab: "block", label: "settings.tab.block", icon: ShieldAlertIcon },
+  { tab: "mihomo", label: "settings.tab.mihomo", icon: FileCode2Icon },
+  { tab: "telegram", label: "settings.tab.telegram", icon: BellIcon },
+  { tab: "account", label: "settings.tab.account", icon: UserCogIcon },
+]
+
+// A settings section, Beszel style: a heading and a muted line, a rule, then the form.
+function Section({ children, className }: { children: ReactNode; className?: string }) {
+  return <section className={cn("[&+section]:mt-12", className)}>{children}</section>
+}
+function SectionHeader({ children }: { children: ReactNode }) {
+  return <div>{children}</div>
+}
+function SectionTitle({ children }: { children: ReactNode }) {
+  return <h3 className="mb-2 text-xl font-medium">{children}</h3>
+}
+function SectionDescription({ children, className }: { children: ReactNode; className?: string }) {
+  return <p className={cn("max-w-3xl text-sm leading-relaxed text-pretty text-muted-foreground", className)}>{children}</p>
+}
+function SectionContent({ children, className }: { children: ReactNode; className?: string }) {
+  return (
+    <>
+      <Separator className="my-4" />
+      <div className={className}>{children}</div>
+    </>
+  )
 }
 
 function Field({ label, hint, htmlFor, children }: { label: string; hint?: string; htmlFor?: string; children: ReactNode }) {
@@ -111,33 +158,70 @@ export function SettingsPage() {
   const { t } = useI18n()
   const { data, dataUpdatedAt } = useSettings()
   const [params, setParams] = useSearchParams()
-  const tab = params.get("tab") ?? "panel"
+  const raw = params.get("tab") ?? "panel"
+  const tab = sections.some((s) => s.tab === raw) ? raw : "panel"
   const setTab = (v: string) => setParams(v === "panel" ? {} : { tab: v }, { replace: true })
 
   return (
-    <>
-      <PageHeader title={t("settings.title")} />
-      <Tabs value={tab} onValueChange={setTab}>
-        <TabsList className="mb-4 h-auto flex-wrap">
-          <TabsTrigger value="panel">{t("settings.tab.panel")}</TabsTrigger>
-          <TabsTrigger value="checker">{t("settings.tab.checker")}</TabsTrigger>
-          <TabsTrigger value="traffic">{t("settings.tab.traffic")}</TabsTrigger>
-          <TabsTrigger value="block">{t("settings.tab.block")}</TabsTrigger>
-          <TabsTrigger value="mihomo">{t("settings.tab.mihomo")}</TabsTrigger>
-          <TabsTrigger value="telegram">{t("settings.tab.telegram")}</TabsTrigger>
-          <TabsTrigger value="account">{t("settings.tab.account")}</TabsTrigger>
-        </TabsList>
-        {!data ? (
-          <Skeleton className="h-96" />
-        ) : (
-          // Remount on fresh data so the draft starts from the saved state.
-          <SettingsForm key={dataUpdatedAt} data={data} tab={tab} />
-        )}
-        <TabsContent value="account">
-          <AccountCard />
-        </TabsContent>
-      </Tabs>
-    </>
+    <Card className="min-h-96 px-4 pt-5 pb-8 sm:px-7 sm:pt-6">
+      <CardHeader className="p-0">
+        <CardTitle className="mb-1">{t("settings.title")}</CardTitle>
+        <CardDescription>{t("settings.desc")}</CardDescription>
+      </CardHeader>
+      <Separator className="my-5 hidden md:block" />
+      <div className="flex flex-col gap-3.5 md:flex-row md:gap-5 lg:gap-12">
+        <aside className="min-w-40 md:max-w-52">
+          <div className="md:hidden">
+            <Select value={tab} onValueChange={setTab}>
+              <SelectTrigger className="my-3.5 w-full" aria-label={t("settings.section")}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {sections.map((s) => (
+                  <SelectItem key={s.tab} value={s.tab}>
+                    <s.icon />
+                    {t(s.label)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Separator />
+          </div>
+          <nav aria-label={t("settings.section")} className="sticky top-6 hidden gap-1 md:grid">
+            {sections.map((s) => (
+              <button
+                key={s.tab}
+                type="button"
+                aria-current={tab === s.tab ? "page" : undefined}
+                onClick={() => setTab(s.tab)}
+                className={cn(
+                  buttonVariants({ variant: "ghost" }),
+                  "justify-start gap-3 truncate duration-75 active:scale-100",
+                  tab === s.tab ? "bg-muted hover:bg-accent/70" : "hover:bg-accent/50",
+                )}
+              >
+                <s.icon className="shrink-0" />
+                <span className="truncate">{t(s.label)}</span>
+              </button>
+            ))}
+          </nav>
+        </aside>
+        <div className="min-w-0 flex-1">
+          {tab === "account" ? (
+            <AccountCard />
+          ) : !data ? (
+            <div className="grid gap-4">
+              <Skeleton className="h-7 w-48" />
+              <Skeleton className="h-4 w-full max-w-xl" />
+              <Skeleton className="mt-4 h-64" />
+            </div>
+          ) : (
+            // Remount on fresh data so the draft starts from the saved state.
+            <SettingsForm key={dataUpdatedAt} data={data} tab={tab} />
+          )}
+        </div>
+      </div>
+    </Card>
   )
 }
 
@@ -168,23 +252,23 @@ function SettingsForm({ data, tab }: { data: SettingsResponse; tab: string }) {
   if (tab === "account") return null
 
   return (
-    <div className="pb-20">
-      <TabsContent value="panel">
+    <div className="pb-24">
+      {tab === "panel" && (
         <PanelCard draft={draft} update={update} tokenSaved={data.secrets.panelToken} />
-      </TabsContent>
-      <TabsContent value="checker">
+      )}
+      {tab === "checker" && (
         <CheckerCard draft={draft} update={update} />
-      </TabsContent>
-      <TabsContent value="traffic">
+      )}
+      {tab === "traffic" && (
         <TrafficCard draft={draft} update={update} />
-      </TabsContent>
-      <TabsContent value="block">
+      )}
+      {tab === "block" && (
         <BlockCard draft={draft} update={update} />
-      </TabsContent>
-      <TabsContent value="mihomo">
+      )}
+      {tab === "mihomo" && (
         <MihomoCard draft={draft} update={update} types={data.templateTypes} />
-      </TabsContent>
-      <TabsContent value="telegram">
+      )}
+      {tab === "telegram" && (
         <TelegramCard
           draft={draft}
           update={update}
@@ -193,20 +277,22 @@ function SettingsForm({ data, tab }: { data: SettingsResponse; tab: string }) {
           eventTypes={data.eventTypes}
           defaults={data.defaultTemplates}
         />
-      </TabsContent>
+      )}
 
       {dirty && (
-        <div className="fixed inset-x-0 bottom-0 z-30 border-t bg-background/95 backdrop-blur md:left-60">
-          <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3 md:px-6">
+        <div className="fixed inset-x-0 bottom-4 z-30">
+          <div className="container">
+            <div className="ms-auto flex max-w-xl items-center justify-between gap-3 rounded-md border bg-card py-2.5 ps-4 pe-2.5 shadow-lg animate-in fade-in-0 slide-in-from-bottom-2 duration-200 motion-reduce:animate-none">
             <span className="text-sm text-muted-foreground">{t("common.unsaved")}</span>
             <div className="flex gap-2">
               <Button variant="ghost" onClick={() => setDraft(toDraft(data.settings))}>
                 {t("common.discard")}
               </Button>
               <Button onClick={() => save.mutate()} disabled={save.isPending}>
-                {save.isPending && <Loader2Icon className="animate-spin" />}
+                {save.isPending && <LoaderCircleIcon className="animate-spin" />}
                 {save.isPending ? t("common.saving") : t("common.save")}
               </Button>
+            </div>
             </div>
           </div>
         </div>
@@ -233,12 +319,12 @@ function PanelCard({ draft, update, tokenSaved }: CardProps & { tokenSaved: bool
   })
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("panel.title")}</CardTitle>
-        <CardDescription>{t("panel.desc")}</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-5">
+    <Section>
+      <SectionHeader>
+        <SectionTitle>{t("panel.title")}</SectionTitle>
+        <SectionDescription>{t("panel.desc")}</SectionDescription>
+      </SectionHeader>
+      <SectionContent className="grid gap-5">
         <Field label={t("panel.url")} htmlFor="panel-url">
           <Input
             id="panel-url"
@@ -294,7 +380,7 @@ function PanelCard({ draft, update, tokenSaved }: CardProps & { tokenSaved: bool
         <Separator />
         <div className="flex flex-col items-start gap-3">
           <Button variant="outline" onClick={() => test.mutate()} disabled={test.isPending || !draft.panel.url}>
-            {test.isPending && <Loader2Icon className="animate-spin" />}
+            {test.isPending && <LoaderCircleIcon className="animate-spin" />}
             {t("common.test")}
           </Button>
           {result && (
@@ -304,8 +390,8 @@ function PanelCard({ draft, update, tokenSaved }: CardProps & { tokenSaved: bool
             </Alert>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </SectionContent>
+    </Section>
   )
 }
 
@@ -313,12 +399,12 @@ function CheckerCard({ draft, update }: CardProps) {
   const { t } = useI18n()
   const c = draft.checker
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("checker.title")}</CardTitle>
-        <CardDescription>{t("checker.desc")}</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-5">
+    <Section>
+      <SectionHeader>
+        <SectionTitle>{t("checker.title")}</SectionTitle>
+        <SectionDescription>{t("checker.desc")}</SectionDescription>
+      </SectionHeader>
+      <SectionContent className="grid gap-5">
         <SwitchRow
           id="checker-enabled"
           label={t("checker.enabled")}
@@ -404,8 +490,8 @@ function CheckerCard({ draft, update }: CardProps) {
             />
           </Field>
         </div>
-      </CardContent>
-    </Card>
+      </SectionContent>
+    </Section>
   )
 }
 
@@ -414,15 +500,18 @@ function TrafficCard({ draft, update }: CardProps) {
   const { data: status } = useStatus()
   const tr = draft.traffic
   const nodes = status?.snapshot.nodes ?? []
-  const limited = nodes.filter((n) => n.traffic.limitBytes > 0)
+  // Closest to the limit first: those are the ones this setting is about to act on.
+  const limited = nodes
+    .filter((n) => n.traffic.limitBytes > 0)
+    .sort((a, b) => b.traffic.usedBytes / b.traffic.limitBytes - a.traffic.usedBytes / a.traffic.limitBytes)
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("traffic.title")}</CardTitle>
-        <CardDescription className="leading-relaxed">{t("traffic.desc")}</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-5">
+    <Section>
+      <SectionHeader>
+        <SectionTitle>{t("traffic.title")}</SectionTitle>
+        <SectionDescription className="leading-relaxed">{t("traffic.desc")}</SectionDescription>
+      </SectionHeader>
+      <SectionContent className="grid gap-5">
         <SwitchRow
           id="traffic-enabled"
           label={t("traffic.enabled")}
@@ -448,19 +537,19 @@ function TrafficCard({ draft, update }: CardProps) {
           ) : (
             <>
               <p className="text-xs text-muted-foreground">{t("traffic.nodesCount", { count: limited.length, total: nodes.length })}</p>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <ul className="divide-y divide-border/60 rounded-md border">
                 {limited.map((n) => (
-                  <div key={n.uuid} className="rounded-md border px-3 py-2">
-                    <div className="mb-1.5 truncate text-sm font-medium">{n.name}</div>
+                  <li key={n.uuid} className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] items-center gap-6 px-4 py-2.5 text-sm">
+                    <span className="truncate font-medium">{n.name}</span>
                     <TrafficBar traffic={n.traffic} threshold={tr.enabled ? tr.disablePercent : undefined} />
-                  </div>
+                  </li>
                 ))}
-              </div>
+              </ul>
             </>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </SectionContent>
+    </Section>
   )
 }
 
@@ -469,15 +558,17 @@ function BlockCard({ draft, update }: CardProps) {
   const { data: status } = useStatus()
   const now = useNow()
   const b = draft.block
-  const nodes = (status?.snapshot.nodes ?? []).filter((n) => n.online != null)
+  // Deepest drop first; nodes without a usual level yet go last.
+  const share = (n: { online: number | null; block: { usual: number } }) => (n.block.usual > 0 ? (n.online ?? 0) / n.block.usual : Infinity)
+  const nodes = (status?.snapshot.nodes ?? []).filter((n) => n.online != null).sort((a, b) => share(a) - share(b) || a.name.localeCompare(b.name))
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("block.title")}</CardTitle>
-        <CardDescription className="leading-relaxed">{t("block.desc")}</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-5">
+    <Section>
+      <SectionHeader>
+        <SectionTitle>{t("block.title")}</SectionTitle>
+        <SectionDescription className="leading-relaxed">{t("block.desc")}</SectionDescription>
+      </SectionHeader>
+      <SectionContent className="grid gap-5">
         <SwitchRow
           id="block-enabled"
           label={t("block.enabled")}
@@ -533,24 +624,24 @@ function BlockCard({ draft, update }: CardProps) {
           ) : (
             <>
               <p className="text-xs text-muted-foreground">{t("block.nodesHint")}</p>
-              <div className="grid gap-2 sm:grid-cols-2">
+              <ul className="divide-y divide-border/60 rounded-md border">
                 {nodes.map((n) => (
-                  <div key={n.uuid} className="flex items-start justify-between gap-3 rounded-md border px-3 py-2">
-                    <div className="min-w-0">
-                      <div className="truncate text-sm font-medium">{n.name}</div>
+                  <li key={n.uuid} className="grid grid-cols-[minmax(0,12rem)_minmax(0,1fr)] items-center gap-6 px-4 py-2.5 text-sm">
+                    <span className="grid min-w-0">
+                      <span className="truncate font-medium">{n.name}</span>
                       {n.block.usual > 0 && n.block.usual < b.minUsers && (
-                        <div className="text-xs text-muted-foreground">{t("block.notWatched")}</div>
+                        <span className="text-xs text-muted-foreground">{t("block.notWatched")}</span>
                       )}
-                    </div>
-                    <NodeOnline node={n} now={now} className="shrink-0 justify-items-end text-right" />
-                  </div>
+                    </span>
+                    <NodeOnline node={n} now={now} />
+                  </li>
                 ))}
-              </div>
+              </ul>
             </>
           )}
         </div>
-      </CardContent>
-    </Card>
+      </SectionContent>
+    </Section>
   )
 }
 
@@ -566,12 +657,12 @@ function MihomoCard({ draft, update, types }: CardProps & { types: string[] }) {
   const toggle = (list: string[], v: string, on: boolean) => (on ? [...list, v] : list.filter((x) => x !== v))
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("mihomo.title")}</CardTitle>
-        <CardDescription className="leading-relaxed">{t("mihomo.desc")}</CardDescription>
-      </CardHeader>
-      <CardContent className="grid gap-5">
+    <Section>
+      <SectionHeader>
+        <SectionTitle>{t("mihomo.title")}</SectionTitle>
+        <SectionDescription className="leading-relaxed">{t("mihomo.desc")}</SectionDescription>
+      </SectionHeader>
+      <SectionContent className="grid gap-5">
         <SwitchRow id="mihomo-enabled" label={t("mihomo.enabled")} checked={m.enabled} onChange={(v) => update((d) => void (d.mihomo.enabled = v))} />
         {m.enabled && (
           <>
@@ -632,8 +723,8 @@ function MihomoCard({ draft, update, types }: CardProps & { types: string[] }) {
             </Field>
           </>
         )}
-      </CardContent>
-    </Card>
+      </SectionContent>
+    </Section>
   )
 }
 
@@ -659,13 +750,13 @@ function TelegramCard({
   })
 
   return (
-    <div className="grid gap-4">
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("tg.title")}</CardTitle>
-          <CardDescription>{t("tg.desc")}</CardDescription>
-        </CardHeader>
-        <CardContent className="grid gap-5">
+    <>
+      <Section>
+        <SectionHeader>
+          <SectionTitle>{t("tg.title")}</SectionTitle>
+          <SectionDescription>{t("tg.desc")}</SectionDescription>
+        </SectionHeader>
+        <SectionContent className="grid gap-5">
           <SwitchRow id="tg-enabled" label={t("tg.enabled")} checked={tg.enabled} onChange={(v) => update((d) => void (d.telegram.enabled = v))} />
           {!tg.enabled && (
             <Alert>
@@ -713,22 +804,22 @@ function TelegramCard({
           <Separator />
           <div>
             <Button variant="outline" onClick={() => test.mutate()} disabled={test.isPending}>
-              {test.isPending ? <Loader2Icon className="animate-spin" /> : <SendIcon />}
+              {test.isPending ? <LoaderCircleIcon className="animate-spin" /> : <SendIcon />}
               {t("tg.sendTest")}
             </Button>
           </div>
-        </CardContent>
-      </Card>
+        </SectionContent>
+      </Section>
 
-      <Card>
-        <CardHeader>
-          <CardTitle>{t("tg.events")}</CardTitle>
-        </CardHeader>
-        <CardContent className="grid gap-4">
+      <Section>
+        <SectionHeader>
+          <SectionTitle>{t("tg.events")}</SectionTitle>
+        </SectionHeader>
+        <SectionContent className="grid gap-4">
           {eventTypes.map((type) => {
             const ev = tg.events[type] ?? { enabled: false, template: defaults[type] ?? "" }
             return (
-              <div key={type} className="rounded-lg border p-4">
+              <div key={type} className="rounded-md border p-4">
                 <div className="flex items-center justify-between gap-3">
                   <Label htmlFor={`tg-ev-${type}`} className="text-sm font-medium">
                     {t(`tg.event.${type}` as TKey)}
@@ -750,7 +841,7 @@ function TelegramCard({
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className="text-xs text-muted-foreground">{t("tg.placeholders")}:</span>
                       {(placeholders[type] ?? []).map((p) => (
-                        <Badge key={p} variant="secondary" className="font-mono text-[10px]">{`{${p}}`}</Badge>
+                        <Badge key={p} variant="muted" className="font-mono text-[10px] font-medium">{`{${p}}`}</Badge>
                       ))}
                       <div className="flex-1" />
                       {ev.template !== defaults[type] && (
@@ -768,9 +859,9 @@ function TelegramCard({
               </div>
             )
           })}
-        </CardContent>
-      </Card>
-    </div>
+        </SectionContent>
+      </Section>
+    </>
   )
 }
 
@@ -797,12 +888,12 @@ function AccountCard() {
   })
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("account.title")}</CardTitle>
-        <CardDescription>{t("account.desc")}</CardDescription>
-      </CardHeader>
-      <CardContent>
+    <Section>
+      <SectionHeader>
+        <SectionTitle>{t("account.title")}</SectionTitle>
+        <SectionDescription>{t("account.desc")}</SectionDescription>
+      </SectionHeader>
+      <SectionContent>
         <form
           className="grid max-w-md gap-4"
           onSubmit={(e) => {
@@ -832,12 +923,12 @@ function AccountCard() {
           </Field>
           <div>
             <Button type="submit" disabled={save.isPending}>
-              {save.isPending && <Loader2Icon className="animate-spin" />}
+              {save.isPending && <LoaderCircleIcon className="animate-spin" />}
               {t("common.save")}
             </Button>
           </div>
         </form>
-      </CardContent>
-    </Card>
+      </SectionContent>
+    </Section>
   )
 }

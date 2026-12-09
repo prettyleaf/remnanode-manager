@@ -1,44 +1,54 @@
 import { useTheme } from "next-themes"
-import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react"
+import { MoonStarIcon, SunIcon, SunMoonIcon } from "lucide-react"
 
-import { Segmented, SegmentedItem } from "@/components/segmented"
-import { useI18n, type Lang, type TKey } from "@/lib/i18n"
+import { Button } from "@/components/ui/button"
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
+import { useI18n, type TKey } from "@/lib/i18n"
+import { cn } from "@/lib/utils"
 
-const themes: { value: string; icon: typeof SunIcon; label: TKey }[] = [
-  { value: "system", icon: MonitorIcon, label: "header.system" },
-  { value: "light", icon: SunIcon, label: "header.light" },
-  { value: "dark", icon: MoonIcon, label: "header.dark" },
-]
+const themes = ["light", "dark", "system"] as const
+const icons = [SunIcon, MoonStarIcon, SunMoonIcon] as const
+const labels: TKey[] = ["header.light", "header.dark", "header.system"]
 
-/** Auto / light / dark. "Auto" follows prefers-color-scheme live. */
-export function ThemeSwitcher({ className }: { className?: string }) {
+/** Beszel's theme toggle: one button cycling light → dark → system. "System" follows the OS live. */
+export function ModeToggle() {
   const { t } = useI18n()
   const { theme = "system", setTheme } = useTheme()
+  const index = Math.max(0, themes.indexOf(theme as (typeof themes)[number]))
+  const Icon = icons[index]
+  const label = `${t("header.switchTheme")} · ${t(labels[index])}`
   return (
-    <Segmented label={t("header.theme")} className={className}>
-      {themes.map(({ value, icon: Icon, label }) => (
-        <SegmentedItem key={value} active={theme === value} onClick={() => setTheme(value)} title={t(label)} aria-label={t(label)}>
-          <Icon aria-hidden="true" />
-        </SegmentedItem>
-      ))}
-    </Segmented>
+    <Tooltip>
+      <TooltipTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={label} onClick={() => setTheme(themes[(index + 1) % themes.length])}>
+          <Icon
+            key={index}
+            strokeWidth={1.75}
+            className={cn(
+              "animate-in duration-200 fade-in spin-in-[-30deg] motion-reduce:animate-none",
+              index === 2 ? "size-[1.35rem]" : "size-[1.2rem]",
+            )}
+          />
+        </Button>
+      </TooltipTrigger>
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
   )
 }
 
-const langs: { value: Lang; label: string; title: string }[] = [
-  { value: "ru", label: "RU", title: "Русский" },
-  { value: "en", label: "EN", title: "English" },
-]
-
-export function LanguageSwitcher({ className }: { className?: string }) {
-  const { t, lang, setLang } = useI18n()
+/** RU ⇄ EN as a single ghost button, for screens without the user menu. */
+export function LanguageToggle() {
+  const { lang, setLang } = useI18n()
+  const next = lang === "ru" ? "en" : "ru"
   return (
-    <Segmented label={t("header.language")} className={className}>
-      {langs.map((l) => (
-        <SegmentedItem key={l.value} active={lang === l.value} onClick={() => setLang(l.value)} title={l.title}>
-          {l.label}
-        </SegmentedItem>
-      ))}
-    </Segmented>
+    <Button
+      variant="ghost"
+      size="icon"
+      className="text-xs font-semibold tracking-wide"
+      aria-label={next === "en" ? "Switch to English" : "Переключить на русский"}
+      onClick={() => setLang(next)}
+    >
+      {lang.toUpperCase()}
+    </Button>
   )
 }

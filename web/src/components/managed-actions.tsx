@@ -38,11 +38,11 @@ export function ManagedActions({ host }: { host: ManagedHost }) {
   })
 
   return (
-    <div className="flex justify-end gap-1.5">
+    <div className="flex shrink-0 justify-end gap-1 whitespace-nowrap">
       {host.state === "disabled" && (
         <AlertDialog>
           <AlertDialogTrigger asChild>
-            <Button size="sm" variant="outline" disabled={enable.isPending} title={t("managed.enable")}>
+            <Button variant="outline" className="max-xl:size-10 max-xl:px-0" disabled={enable.isPending} aria-label={t("managed.enable")} title={t("managed.enable")}>
               <PowerIcon />
               <span className="hidden xl:inline">{t("managed.enable")}</span>
             </Button>
@@ -63,7 +63,7 @@ export function ManagedActions({ host }: { host: ManagedHost }) {
       )}
       <AlertDialog>
         <AlertDialogTrigger asChild>
-          <Button size="sm" variant="ghost" disabled={forget.isPending} title={t("managed.forget")}>
+          <Button variant="ghost" className="max-xl:size-10 max-xl:px-0" disabled={forget.isPending} aria-label={t("managed.forget")} title={t("managed.forget")}>
             <EyeOffIcon />
             <span className="hidden xl:inline">{t("managed.forget")}</span>
           </Button>
