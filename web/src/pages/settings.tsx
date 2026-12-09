@@ -38,12 +38,13 @@ import { api, put, post } from "@/lib/api"
 import { useNow } from "@/lib/format"
 import { useI18n, type TKey } from "@/lib/i18n"
 import { useAuthState, useSettings, useStatus } from "@/lib/queries"
-import type { PanelInfo, Settings, SettingsResponse, SubscriptionTemplate } from "@/lib/types"
+import type { BschekAccount, BschekUnit, LatencyLabAccount, PanelInfo, Settings, SettingsResponse, SubscriptionTemplate } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 const placeholders: Record<string, string[]> = {
   node_down: ["node", "node_address", "message", "hosts_count", "down_minutes"],
   node_up: ["node", "node_address", "downtime"],
+  node_probe: ["provider", "node", "target", "verdict", "note"],
   hosts_disabled: ["hosts", "count", "down_minutes", "dry_run"],
   traffic_limit: ["hosts", "count", "percent", "dry_run"],
   node_blocked: ["node", "node_address", "online", "usual", "hosts_count", "disable_minutes", "action"],
@@ -134,6 +135,8 @@ function toDraft(s: Settings): Draft {
     ...structuredClone(s),
     panel: { ...s.panel, token: "" },
     telegram: { ...structuredClone(s.telegram), botToken: "" },
+    latencyLab: { ...s.latencyLab, apiKey: "" },
+    bschek: { ...s.bschek, apiKey: "", units: [...(s.bschek.units ?? [])] },
     headerRows: Object.entries(s.panel.headers ?? {}),
     chatIdsText: (s.telegram.chatIds ?? []).join(", "),
   }
@@ -263,7 +266,11 @@ function SettingsForm({ data, tab }: { data: SettingsResponse; tab: string }) {
         <TrafficCard draft={draft} update={update} />
       )}
       {tab === "block" && (
-        <BlockCard draft={draft} update={update} />
+        <>
+          <BlockCard draft={draft} update={update} />
+          <LatencyLabCard draft={draft} update={update} keySaved={data.secrets.latencyLabKey} />
+          <BschekCard draft={draft} update={update} keySaved={data.secrets.bschekKey} />
+        </>
       )}
       {tab === "mihomo" && (
         <MihomoCard draft={draft} update={update} types={data.templateTypes} />
@@ -616,6 +623,15 @@ function BlockCard({ draft, update }: CardProps) {
             />
           </Field>
         )}
+        {b.disableHosts && (
+          <SwitchRow
+            id="block-require-confirm"
+            label={t("block.requireConfirm")}
+            hint={t("block.requireConfirmHint")}
+            checked={b.requireConfirm}
+            onChange={(v) => update((d) => void (d.block.requireConfirm = v))}
+          />
+        )}
         <Separator />
         <div className="grid gap-2">
           <Label>{t("block.nodes")}</Label>
@@ -639,6 +655,191 @@ function BlockCard({ draft, update }: CardProps) {
               </ul>
             </>
           )}
+        </div>
+      </SectionContent>
+    </Section>
+  )
+}
+
+function LatencyLabCard({ draft, update, keySaved }: CardProps & { keySaved: boolean }) {
+  const { t } = useI18n()
+  const ll = draft.latencyLab
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null)
+  const test = useMutation({
+    mutationFn: () => post<LatencyLabAccount>("/settings/test-latencylab", { latencyLab: fromDraft(draft).latencyLab }),
+    onSuccess: (acc) => {
+      let text = acc.limit > 0 ? t("ll.testOk", { user: acc.username, used: acc.used, limit: acc.limit }) : t("ll.testOkNoStats", { user: acc.username })
+      if (acc.balanceRub != null) text += t("ll.balance", { balance: acc.balanceRub })
+      setResult({ ok: true, text })
+    },
+    onError: (e: Error) => setResult({ ok: false, text: e.message }),
+  })
+
+  return (
+    <Section>
+      <SectionHeader>
+        <SectionTitle>{t("ll.title")}</SectionTitle>
+        <SectionDescription>
+          {t("ll.desc")}{" "}
+          <a href="https://latencylab.ru/api.html" target="_blank" rel="noopener noreferrer" className="link">
+            latencylab.ru
+          </a>
+        </SectionDescription>
+      </SectionHeader>
+      <SectionContent className="grid gap-5">
+        <SwitchRow
+          id="ll-enabled"
+          label={t("ll.enabled")}
+          hint={t("ll.enabledHint")}
+          checked={ll.enabled}
+          onChange={(v) => update((d) => void (d.latencyLab.enabled = v))}
+        />
+        <Field label={t("ll.key")} hint={t("ll.keyHint")} htmlFor="ll-key">
+          <Input
+            id="ll-key"
+            type="password"
+            autoComplete="off"
+            placeholder={keySaved ? t("ll.keySaved") : "ll_…"}
+            value={ll.apiKey ?? ""}
+            onChange={(e) => update((d) => void (d.latencyLab.apiKey = e.target.value))}
+            className="max-w-md"
+          />
+        </Field>
+        <Separator />
+        <div className="flex flex-col items-start gap-3">
+          <Button variant="outline" onClick={() => test.mutate()} disabled={test.isPending || (!keySaved && !ll.apiKey)}>
+            {test.isPending && <LoaderCircleIcon className="animate-spin" />}
+            {t("ll.test")}
+          </Button>
+          {result && (
+            <Alert variant={result.ok ? "default" : "destructive"}>
+              {result.ok ? <CheckCircle2Icon className="text-green-600 dark:text-green-500" /> : <XCircleIcon />}
+              <AlertDescription className="break-words">{result.text}</AlertDescription>
+            </Alert>
+          )}
+        </div>
+      </SectionContent>
+    </Section>
+  )
+}
+
+function formatRub(kopecks: number, lang: string) {
+  return new Intl.NumberFormat(lang, { style: "currency", currency: "RUB", maximumFractionDigits: 2 }).format(kopecks / 100)
+}
+
+function BschekCard({ draft, update, keySaved }: CardProps & { keySaved: boolean }) {
+  const { t, lang } = useI18n()
+  const bs = draft.bschek
+  const hasKey = keySaved || !!bs.apiKey
+  const body = () => ({ bschek: fromDraft(draft).bschek })
+  const [account, setAccount] = useState<{ ok: boolean; text: string } | null>(null)
+  const [units, setUnits] = useState<BschekUnit[] | null>(null)
+
+  const test = useMutation({
+    mutationFn: () => post<BschekAccount>("/settings/bschek/test", body()),
+    onSuccess: (acc) =>
+      setAccount({ ok: true, text: t("bs.testOk", { tier: acc.tier || "—", balance: formatRub(acc.balanceCredits, lang) }) }),
+    onError: (e: Error) => setAccount({ ok: false, text: e.message }),
+  })
+  const load = useMutation({
+    mutationFn: () => post<{ units: BschekUnit[] }>("/settings/bschek/units", body()),
+    onSuccess: (res) => setUnits(res.units),
+    onError: (e: Error) => toast.error(e.message),
+  })
+  const selected = bs.units
+  const price = useQuery({
+    queryKey: ["bschek-preview", selected],
+    queryFn: () => post<{ cost: number }>("/settings/bschek/preview", body()),
+    enabled: hasKey && selected.length > 0,
+    staleTime: 5 * 60_000,
+    retry: false,
+  })
+
+  const toggle = (key: string, on: boolean) =>
+    update((d) => void (d.bschek.units = on ? [...d.bschek.units, key] : d.bschek.units.filter((u) => u !== key)))
+  // Keep chosen units visible even when the live list no longer has them.
+  const known = new Set((units ?? []).map((u) => u.op_key))
+  const stale = selected.filter((k) => !known.has(k))
+
+  return (
+    <Section>
+      <SectionHeader>
+        <SectionTitle>{t("bs.title")}</SectionTitle>
+        <SectionDescription>
+          {t("bs.desc")}{" "}
+          <a href="https://bsbord.com/v1/docs" target="_blank" rel="noopener noreferrer" className="link">
+            bsbord.com
+          </a>
+        </SectionDescription>
+      </SectionHeader>
+      <SectionContent className="grid gap-5">
+        <SwitchRow
+          id="bs-enabled"
+          label={t("bs.enabled")}
+          hint={t("bs.enabledHint")}
+          checked={bs.enabled}
+          onChange={(v) => update((d) => void (d.bschek.enabled = v))}
+        />
+        <Field label={t("bs.key")} hint={t("bs.keyHint")} htmlFor="bs-key">
+          <div className="flex max-w-xl flex-wrap gap-2">
+            <Input
+              id="bs-key"
+              type="password"
+              autoComplete="off"
+              placeholder={keySaved ? t("ll.keySaved") : "bsk_live_…"}
+              value={bs.apiKey ?? ""}
+              onChange={(e) => update((d) => void (d.bschek.apiKey = e.target.value))}
+              className="min-w-0 flex-1"
+            />
+            <Button variant="outline" onClick={() => test.mutate()} disabled={test.isPending || !hasKey}>
+              {test.isPending && <LoaderCircleIcon className="animate-spin" />}
+              {t("ll.test")}
+            </Button>
+          </div>
+        </Field>
+        {account && (
+          <Alert variant={account.ok ? "default" : "destructive"}>
+            {account.ok ? <CheckCircle2Icon className="text-green-600 dark:text-green-500" /> : <XCircleIcon />}
+            <AlertDescription className="break-words">{account.text}</AlertDescription>
+          </Alert>
+        )}
+        <Separator />
+        <div className="grid gap-3">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="grid gap-1">
+              <Label>{t("bs.units")}</Label>
+              <p className="max-w-2xl text-xs text-pretty text-muted-foreground">{t("bs.unitsHint")}</p>
+            </div>
+            <Button variant="outline" size="sm" onClick={() => load.mutate()} disabled={load.isPending || !hasKey}>
+              {load.isPending && <LoaderCircleIcon className="animate-spin" />}
+              {units ? t("bs.reload") : t("bs.load")}
+            </Button>
+          </div>
+          {(units?.length ?? 0) + stale.length > 0 && (
+            <ul className="grid divide-y divide-border/60 rounded-md border sm:grid-cols-2 sm:divide-y-0">
+              {[...(units ?? []).map((u) => ({ key: u.op_key, label: `${u.name || u.operator} · ${u.region}`, probeable: u.probeable })),
+                ...stale.map((k) => ({ key: k, label: k, probeable: false }))].map((u) => (
+                <li key={u.key} className="border-border/60 sm:border-b sm:odd:border-r">
+                  <label className="flex cursor-pointer items-center gap-3 px-4 py-2.5 text-sm">
+                    <Checkbox checked={selected.includes(u.key)} onCheckedChange={(v) => toggle(u.key, v === true)} />
+                    <span className="min-w-0 flex-1 truncate">{u.label}</span>
+                    {!u.probeable && <span className="shrink-0 text-xs text-muted-foreground">{t("bs.unitDown")}</span>}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="text-sm text-muted-foreground tabular-nums">
+            {selected.length === 0
+              ? t("bs.noneSelected")
+              : [
+                  t("bs.selected", { count: selected.length }),
+                  price.data && t("bs.price", { price: formatRub(price.data.cost, lang) }),
+                  price.isError && t("bs.priceFailed"),
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+          </p>
         </div>
       </SectionContent>
     </Section>

@@ -72,6 +72,7 @@ type Host struct {
 	Remark                       string      `json:"remark"`
 	Address                      string      `json:"address"`
 	Port                         int         `json:"port"`
+	SNI                          *string     `json:"sni"`
 	IsDisabled                   bool        `json:"isDisabled"`
 	IsHidden                     bool        `json:"isHidden"`
 	Nodes                        []string    `json:"nodes"`

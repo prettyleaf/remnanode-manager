@@ -28,6 +28,7 @@ const eventTypes = [
   "panel_restored",
   "guard_triggered",
   "node_blocked",
+  "node_probe",
   "node_unblocked",
   "block_guard",
   "error",
@@ -47,15 +48,17 @@ const enableReasons: Record<string, TKey> = {
 function useEventText() {
   const { t, has, lang } = useI18n()
   return (e: AppEvent): { title: string; details: string } => {
-    const key = `ev.${e.type}`
-    if (!has(key)) return { title: e.message, details: "" }
     const meta = (e.meta ?? {}) as Record<string, unknown>
+    const key = e.type === "node_probe" && meta.error ? "ev.node_probe_failed" : `ev.${e.type}`
+    if (!has(key)) return { title: e.message, details: "" }
     const vars: Record<string, string | number> = {}
     for (const [k, v] of Object.entries(meta)) {
       if (typeof v === "string" || typeof v === "number") vars[k] = v
     }
     if (typeof meta.downtimeSeconds === "number") vars.downtime = formatDuration(meta.downtimeSeconds * 1000, lang)
     if (e.type === "telegram_failed" && has(`tg.event.${meta.event}`)) vars.event = t(`tg.event.${meta.event}` as TKey)
+    if (e.type === "node_probe" && has(`probe.outcome.${meta.outcome}`)) vars.result = t(`probe.outcome.${meta.outcome}` as TKey)
+    if (e.type === "node_probe") vars.provider = has(`probe.provider.${meta.provider}`) ? t(`probe.provider.${meta.provider}` as TKey) : "Latency Lab"
 
     let details = ""
     switch (e.type) {
@@ -70,6 +73,9 @@ function useEventText() {
         break
       case "node_down":
         details = String(meta.message ?? "")
+        break
+      case "node_probe":
+        details = String(meta.error ?? meta.note ?? "")
         break
       case "mihomo_removed":
       case "mihomo_restored":

@@ -54,16 +54,27 @@ type Checker struct {
 	versionFetched     time.Time
 	lastPrune          time.Time
 	nextCheck          time.Time
+
+	// Checks of suspected blocks from inside Russia, kept in memory:
+	// provider -> node -> latest probe.
+	probeMu    sync.Mutex
+	probes     map[string]map[string]*Probe
+	probeSpecs map[string]probeSpec
+	probeSems  map[string]chan struct{}
+	probeURLs  map[string]string // base URLs per provider; empty means the real service
 }
 
 func New(st *store.Store, tg *notify.Telegram, log *slog.Logger, version string) *Checker {
 	return &Checker{
-		store:   st,
-		tg:      tg,
-		log:     log,
-		version: version,
-		trigger: make(chan struct{}, 1),
-		now:     time.Now,
+		store:     st,
+		tg:        tg,
+		log:       log,
+		version:   version,
+		trigger:   make(chan struct{}, 1),
+		now:       time.Now,
+		probes:    map[string]map[string]*Probe{},
+		probeSems: map[string]chan struct{}{ProviderLatencyLab: make(chan struct{}, 1), ProviderBschek: make(chan struct{}, 1)},
+		probeURLs: map[string]string{},
 	}
 }
 
@@ -216,6 +227,8 @@ func (c *Checker) evaluate(ctx context.Context, client *remnawave.Client, cfg se
 	if err != nil {
 		return err
 	}
+	c.updateProbeSpecs(nodes, boundHosts)
+	c.ensureProbes(cfg, states, excludedNodes, now)
 	if err := c.store.SaveNodeStates(ctx, states); err != nil {
 		return err
 	}
@@ -225,7 +238,8 @@ func (c *Checker) evaluate(ctx context.Context, client *remnawave.Client, cfg se
 		usage[n.UUID] = trafficUsage{used: n.TrafficUsed(), limit: n.TrafficLimit()}
 	}
 	ev := evaluator{cfg: cfg.Checker, traffic: cfg.Traffic, block: cfg.Block, states: states, usage: usage,
-		online: online, usual: usual, excluded: excludedNodes, now: now}
+		online: online, usual: usual, excluded: excludedNodes, now: now,
+		requireConfirm: cfg.ProbesReady() && cfg.Block.RequireConfirm, confirmed: c.confirmedBlocks(states)}
 	managed, err := c.store.ManagedHosts(ctx)
 	if err != nil {
 		return err
@@ -381,6 +395,11 @@ type evaluator struct {
 	usual    map[string]int // median online over the last hour
 	excluded map[string]bool
 	now      time.Time
+
+	// With Latency Lab confirmation on, a block only disables hosts once a
+	// TSPU check confirmed it.
+	requireConfirm bool
+	confirmed      map[string]bool
 }
 
 // trafficUsage is a node's traffic counter against its panel limit;
@@ -441,8 +460,15 @@ func (e evaluator) blocked(id string) bool {
 	return e.block.Enabled && e.block.DisableHosts && st != nil && st.BlockedSince != nil
 }
 
+// blockConfirmed: the block may disable hosts. It only gates disabling; a
+// node that looks blocked stays unavailable either way, so hosts disabled for
+// a block are not re-enabled when a confirmation is lost over a restart.
+func (e evaluator) blockConfirmed(id string) bool {
+	return !e.requireConfirm || e.confirmed[id]
+}
+
 func (e evaluator) blockedLongEnough(id string) bool {
-	return e.blocked(id) && e.now.Sub(*e.states[id].BlockedSince) >= time.Duration(e.block.DisableMinutes)*time.Minute
+	return e.blocked(id) && e.blockConfirmed(id) && e.now.Sub(*e.states[id].BlockedSince) >= time.Duration(e.block.DisableMinutes)*time.Minute
 }
 
 // unavailable: the node cannot serve the host, because it is down, out of
@@ -500,7 +526,7 @@ func (e evaluator) disableAt(nodes []string) *time.Time {
 			times = append(times, e.now)
 		case st != nil && st.Status == StatusDown && st.DownSince != nil:
 			times = append(times, st.DownSince.Add(grace))
-		case e.blocked(id):
+		case e.blocked(id) && e.blockConfirmed(id):
 			times = append(times, st.BlockedSince.Add(time.Duration(e.block.DisableMinutes)*time.Minute))
 		case e.cfg.Policy == settings.PolicyAll:
 			return nil

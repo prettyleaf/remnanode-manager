@@ -63,11 +63,16 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/hosts/{uuid}/exclude", s.requireAuth(s.handleExclude("host")))
 	mux.HandleFunc("GET /api/hosts/{uuid}/references", s.requireAuth(s.handleHostReferences))
 	mux.HandleFunc("POST /api/nodes/{uuid}/exclude", s.requireAuth(s.handleExclude("node")))
+	mux.HandleFunc("POST /api/nodes/{uuid}/probe", s.requireAuth(s.handleNodeProbe))
 
 	mux.HandleFunc("GET /api/settings", s.requireAuth(s.handleGetSettings))
 	mux.HandleFunc("PUT /api/settings", s.requireAuth(s.handlePutSettings))
 	mux.HandleFunc("POST /api/settings/test-panel", s.requireAuth(s.handleTestPanel))
 	mux.HandleFunc("POST /api/settings/test-telegram", s.requireAuth(s.handleTestTelegram))
+	mux.HandleFunc("POST /api/settings/test-latencylab", s.requireAuth(s.handleTestLatencyLab))
+	mux.HandleFunc("POST /api/settings/bschek/test", s.requireAuth(s.handleBschek("test")))
+	mux.HandleFunc("POST /api/settings/bschek/units", s.requireAuth(s.handleBschek("units")))
+	mux.HandleFunc("POST /api/settings/bschek/preview", s.requireAuth(s.handleBschek("preview")))
 	mux.HandleFunc("GET /api/templates", s.requireAuth(s.handleTemplates))
 
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
@@ -263,6 +268,7 @@ func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
 			"blockMinutes":    cfg.Block.DisableMinutes,
 			"mihomo":          cfg.Mihomo.Enabled,
 			"telegram":        cfg.Telegram.Enabled,
+			"probes":          checker.ReadyProviders(cfg),
 			"configured":      cfg.PanelConfigured(),
 		},
 	})
@@ -380,13 +386,42 @@ func (s *Server) handleHostReferences(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, map[string]any{"remark": remark, "templates": refs})
 }
 
+// handleNodeProbe runs a check of the node by one service and waits for the
+// verdict up to about 100 s; a longer probe is returned still running and
+// shows up in the status once it lands.
+func (s *Server) handleNodeProbe(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		Provider string `json:"provider"`
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 100*time.Second)
+	defer cancel()
+	p, err := s.checker.ProbeNode(ctx, r.PathValue("uuid"), req.Provider)
+	switch {
+	case errors.Is(err, checker.ErrProbeUnavailable):
+		writeError(w, http.StatusBadRequest, "this check service is not configured")
+		return
+	case errors.Is(err, checker.ErrUnknownNode):
+		writeError(w, http.StatusNotFound, "node not found")
+		return
+	case err != nil:
+		writeError(w, http.StatusGatewayTimeout, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, p)
+}
+
 // ---- settings ----
 
 func (s *Server) handleGetSettings(w http.ResponseWriter, r *http.Request) {
 	cfg := s.store.Settings()
-	secrets := map[string]bool{"panelToken": cfg.Panel.Token != "", "botToken": cfg.Telegram.BotToken != ""}
+	secrets := map[string]bool{"panelToken": cfg.Panel.Token != "", "botToken": cfg.Telegram.BotToken != "", "latencyLabKey": cfg.LatencyLab.APIKey != "", "bschekKey": cfg.Bschek.APIKey != ""}
 	cfg.Panel.Token = ""
 	cfg.Telegram.BotToken = ""
+	cfg.LatencyLab.APIKey = ""
+	cfg.Bschek.APIKey = ""
 	writeJSON(w, http.StatusOK, map[string]any{
 		"settings":         cfg,
 		"secrets":          secrets,
@@ -407,6 +442,12 @@ func (s *Server) handlePutSettings(w http.ResponseWriter, r *http.Request) {
 	}
 	if next.Telegram.BotToken == "" {
 		next.Telegram.BotToken = cur.Telegram.BotToken
+	}
+	if next.LatencyLab.APIKey == "" {
+		next.LatencyLab.APIKey = cur.LatencyLab.APIKey
+	}
+	if next.Bschek.APIKey == "" {
+		next.Bschek.APIKey = cur.Bschek.APIKey
 	}
 	// Exclusions have dedicated endpoints; a stale settings form must not
 	// overwrite them.
@@ -465,6 +506,82 @@ func (s *Server) handleTestTelegram(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"ok": true})
+}
+
+func (s *Server) handleTestLatencyLab(w http.ResponseWriter, r *http.Request) {
+	var req struct {
+		LatencyLab settings.LatencyLab `json:"latencyLab"`
+	}
+	if !readJSON(w, r, &req) {
+		return
+	}
+	cfg := s.store.Settings()
+	if req.LatencyLab.APIKey == "" {
+		req.LatencyLab.APIKey = cfg.LatencyLab.APIKey
+	}
+	cfg.LatencyLab = req.LatencyLab
+	cfg.Normalize()
+	if cfg.LatencyLab.APIKey == "" {
+		writeError(w, http.StatusBadRequest, "Latency Lab API key is not set")
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+	defer cancel()
+	acc, err := s.checker.TestLatencyLab(ctx, cfg)
+	if err != nil {
+		writeError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, acc)
+}
+
+// handleBschek tests a bschekbot key, lists its probe units or prices one
+// probe through the selected units. An empty key falls back to the saved one,
+// so the form works before saving.
+func (s *Server) handleBschek(action string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		var req struct {
+			Bschek settings.Bschek `json:"bschek"`
+		}
+		if !readJSON(w, r, &req) {
+			return
+		}
+		cfg := s.store.Settings()
+		if req.Bschek.APIKey == "" {
+			req.Bschek.APIKey = cfg.Bschek.APIKey
+		}
+		cfg.Bschek = req.Bschek
+		cfg.Normalize()
+		if cfg.Bschek.APIKey == "" {
+			writeError(w, http.StatusBadRequest, "bschekbot API key is not set")
+			return
+		}
+		ctx, cancel := context.WithTimeout(r.Context(), 30*time.Second)
+		defer cancel()
+		var out any
+		var err error
+		switch action {
+		case "test":
+			out, err = s.checker.TestBschek(ctx, cfg)
+		case "units":
+			var units any
+			units, err = s.checker.BschekUnits(ctx, cfg)
+			out = map[string]any{"units": units}
+		case "preview":
+			if len(cfg.Bschek.Units) == 0 {
+				writeJSON(w, http.StatusOK, map[string]any{"cost": 0})
+				return
+			}
+			var cost int
+			cost, err = s.checker.BschekPreview(ctx, cfg)
+			out = map[string]any{"cost": cost}
+		}
+		if err != nil {
+			writeError(w, http.StatusBadGateway, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, out)
+	}
 }
 
 func (s *Server) handleTemplates(w http.ResponseWriter, r *http.Request) {

@@ -15,6 +15,65 @@ export interface NodeView {
   /** null while the node is not up or the panel does not report it. */
   online: number | null
   block: NodeBlock
+  /** The latest checks from inside Russia, one per service. */
+  probes?: NodeProbe[]
+}
+
+export type ProbeProvider = "latencylab" | "bschek"
+export type ProbeOutcome = "ok" | "blocked" | "partial" | "port_closed" | "unreachable"
+
+/** One bschekbot unit (operator × district × whitelist) in a probe. */
+export interface ProbeUnit {
+  unit: string
+  operator: string
+  region: string
+  /** The unit ran the probe and resolved the target. */
+  measured: boolean
+  /** The TCP port answered. */
+  reachable: boolean
+  error?: string
+}
+
+/** A check of the node's address from inside Russia by one service. */
+export interface NodeProbe {
+  provider: ProbeProvider
+  target: string
+  port: number
+  sni?: string
+  running: boolean
+  manual: boolean
+  startedAt: string
+  checkedAt?: string
+  verdict?: string
+  outcome?: ProbeOutcome
+  note?: string
+  error?: string
+  /** bschekbot only. */
+  units?: ProbeUnit[]
+  /** bschekbot only: price in kopecks. */
+  cost?: number
+}
+
+export interface BschekUnit {
+  op_key: string
+  operator: string
+  name: string
+  region: string
+  dpi: string
+  channel_state: string
+  probeable: boolean
+}
+
+export interface BschekAccount {
+  balanceCredits: number
+  tier: string
+}
+
+export interface LatencyLabAccount {
+  username: string
+  used: number
+  limit: number
+  balanceRub?: number | null
 }
 
 /** Online drop on a node that stays connected: a suspected block. */
@@ -123,6 +182,8 @@ export interface StatusResponse {
     blockMinutes: number
     mihomo: boolean
     telegram: boolean
+    /** Services that can check a node from inside Russia right now. */
+    probes: ProbeProvider[]
     configured: boolean
   }
 }
@@ -164,6 +225,16 @@ export interface Settings {
     guardPercent: number
     disableHosts: boolean
     disableMinutes: number
+    requireConfirm: boolean
+  }
+  latencyLab: {
+    enabled: boolean
+    apiKey?: string
+  }
+  bschek: {
+    enabled: boolean
+    apiKey?: string
+    units: string[]
   }
   mihomo: {
     enabled: boolean
@@ -189,7 +260,7 @@ export interface Settings {
 
 export interface SettingsResponse {
   settings: Settings
-  secrets: { panelToken: boolean; botToken: boolean }
+  secrets: { panelToken: boolean; botToken: boolean; latencyLabKey: boolean; bschekKey: boolean }
   eventTypes: string[]
   defaultTemplates: Record<string, string>
   templateTypes: string[]

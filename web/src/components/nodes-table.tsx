@@ -23,6 +23,7 @@ import {
 } from "lucide-react"
 
 import { CheckIndicator } from "@/components/check-indicator"
+import { NodeProbePanel } from "@/components/node-probe"
 import { NodeOnline } from "@/components/online"
 import { HostStateBadge, NodeStatusLabel, StatusDot } from "@/components/status"
 import { hostTone, nodeHasIssue, nodeTone } from "@/lib/node-state"
@@ -48,7 +49,7 @@ import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/compon
 import { post } from "@/lib/api"
 import { countryFlag, formatDuration, parseTime, useNow } from "@/lib/format"
 import { useI18n, type TKey } from "@/lib/i18n"
-import type { HostView, NodeView, StatusResponse } from "@/lib/types"
+import type { HostView, NodeView, ProbeProvider, StatusResponse } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
 type ColumnId = "node" | "online" | "traffic" | "since" | "hosts" | "address" | "exclude"
@@ -416,7 +417,14 @@ export function NodesTable({ data, loading }: { data?: StatusResponse; loading?:
       )}
 
       {data && <RulesLine data={data} />}
-      <NodeSheet node={openNode} hosts={hosts} threshold={threshold} now={now} onClose={() => setOpenId(null)} />
+      <NodeSheet
+        node={openNode}
+        hosts={hosts}
+        threshold={threshold}
+        now={now}
+        probeProviders={data?.checker.probes ?? []}
+        onClose={() => setOpenId(null)}
+      />
     </Card>
   )
 }
@@ -625,12 +633,14 @@ function NodeSheet({
   hosts,
   threshold,
   now,
+  probeProviders,
   onClose,
 }: {
   node: NodeView | null
   hosts: HostView[]
   threshold?: number
   now: number
+  probeProviders: ProbeProvider[]
   onClose: () => void
 }) {
   const { t } = useI18n()
@@ -697,6 +707,8 @@ function NodeSheet({
                   onCheckedChange={(v) => exclude.mutate({ uuid: n.uuid, excluded: v })}
                 />
               </div>
+
+              <NodeProbePanel node={n} providers={probeProviders} />
 
               <div className="grid gap-2.5">
                 <h4 className="text-sm font-medium">
