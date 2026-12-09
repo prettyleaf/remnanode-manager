@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"net/netip"
 	"slices"
 	"strconv"
 	"strings"
@@ -62,6 +63,7 @@ type Checker struct {
 	probeSpecs map[string]probeSpec
 	probeSems  map[string]chan struct{}
 	probeURLs  map[string]string // base URLs per provider; empty means the real service
+	lookupIP   func(context.Context, string) ([]netip.Addr, error)
 }
 
 func New(st *store.Store, tg *notify.Telegram, log *slog.Logger, version string) *Checker {
@@ -75,6 +77,7 @@ func New(st *store.Store, tg *notify.Telegram, log *slog.Logger, version string)
 		probes:    map[string]map[string]*Probe{},
 		probeSems: map[string]chan struct{}{ProviderLatencyLab: make(chan struct{}, 1), ProviderBschek: make(chan struct{}, 1)},
 		probeURLs: map[string]string{},
+		lookupIP:  lookupIPv4,
 	}
 }
 

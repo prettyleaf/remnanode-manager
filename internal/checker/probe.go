@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -71,21 +73,28 @@ type Probe struct {
 	done      chan struct{} // closed when the probe finishes
 }
 
-// probeSpec is what to probe for a node: its address with the port and SNI
-// of the first enabled host clients reach it through.
+// probeSpec is what to probe for a node: the port and SNI of the first
+// enabled host clients reach it through, and the addresses to try, the
+// node's own first, then those of its hosts. The first public one is used.
 type probeSpec struct {
-	name   string
-	target string
-	port   int
-	sni    string
+	name       string
+	candidates []string
+	port       int
+	sni        string
 }
 
-func (s probeSpec) hostPort() string {
-	return fmt.Sprintf("%s:%d", s.target, s.port)
+func hostPort(target string, port int) string {
+	return net.JoinHostPort(target, strconv.Itoa(port))
 }
 
 func specFor(n remnawave.Node, hosts []remnawave.Host) probeSpec {
-	spec := probeSpec{name: n.Name, target: n.Address, port: 443}
+	spec := probeSpec{name: n.Name, port: 443}
+	add := func(a string) {
+		if a = strings.TrimSpace(a); a != "" && !slices.Contains(spec.candidates, a) {
+			spec.candidates = append(spec.candidates, a)
+		}
+	}
+	add(n.Address)
 	sorted := slices.Clone(hosts)
 	slices.SortStableFunc(sorted, func(a, b remnawave.Host) int {
 		// Enabled hosts first, then the panel's order.
@@ -105,6 +114,9 @@ func specFor(n remnawave.Node, hosts []remnawave.Host) probeSpec {
 		if h.SNI != nil {
 			spec.sni = *h.SNI
 		}
+	}
+	for _, h := range sorted {
+		add(h.Address)
 	}
 	return spec
 }
@@ -216,7 +228,7 @@ func (c *Checker) startProbe(cfg settings.Settings, provider, id string, manual 
 	if manual {
 		attempts = 0
 	}
-	p := &Probe{Provider: provider, Target: spec.target, Port: spec.port, SNI: spec.sni, Running: true, Manual: manual,
+	p := &Probe{Provider: provider, Target: firstOr(spec.candidates, ""), Port: spec.port, SNI: spec.sni, Running: true, Manual: manual,
 		StartedAt: c.now(), attempts: attempts, done: make(chan struct{})}
 	if c.probes[provider] == nil {
 		c.probes[provider] = map[string]*Probe{}
@@ -230,21 +242,28 @@ func (c *Checker) runProbe(cfg settings.Settings, id string, spec probeSpec, p *
 	ctx, cancel := context.WithTimeout(context.Background(), probeTimeouts[p.Provider])
 	defer cancel()
 
-	// Both services limit parallel checks per account: queue ours.
 	var res Probe
-	var err error
-	sem := c.probeSems[p.Provider]
-	select {
-	case sem <- struct{}{}:
-		switch p.Provider {
-		case ProviderLatencyLab:
-			res, err = c.probeLatencyLab(ctx, cfg, spec)
-		case ProviderBschek:
-			res, err = c.probeBschek(ctx, cfg, spec)
+	// A private address would read as blocked from outside: pick a public
+	// one before spending a paid check, or fail without calling the service.
+	target, err := c.publicTarget(ctx, spec.candidates)
+	if err == nil {
+		c.probeMu.Lock()
+		p.Target = target
+		c.probeMu.Unlock()
+		// Both services limit parallel checks per account: queue ours.
+		sem := c.probeSems[p.Provider]
+		select {
+		case sem <- struct{}{}:
+			switch p.Provider {
+			case ProviderLatencyLab:
+				res, err = c.probeLatencyLab(ctx, cfg, target, spec)
+			case ProviderBschek:
+				res, err = c.probeBschek(ctx, cfg, target, spec)
+			}
+			<-sem
+		case <-ctx.Done():
+			err = errors.New("timed out waiting for another check to finish")
 		}
-		<-sem
-	case <-ctx.Done():
-		err = errors.New("timed out waiting for another check to finish")
 	}
 
 	now := c.now()
@@ -267,6 +286,11 @@ func (c *Checker) runProbe(cfg settings.Settings, id string, spec probeSpec, p *
 }
 
 func permanentProbeError(err error) bool {
+	if errors.Is(err, ErrNoPublicAddress) {
+		// Retrying will not help until the node or its hosts change; a new
+		// block starts a new check anyway.
+		return true
+	}
 	var ll *latencylab.Error
 	if errors.As(err, &ll) {
 		return ll.Status == http.StatusUnauthorized || ll.Status == http.StatusForbidden
@@ -278,8 +302,8 @@ func permanentProbeError(err error) bool {
 	return false
 }
 
-func (c *Checker) probeLatencyLab(ctx context.Context, cfg settings.Settings, spec probeSpec) (Probe, error) {
-	res, err := c.latencyLabClient(cfg).TSPU(ctx, spec.target, spec.port, spec.sni)
+func (c *Checker) probeLatencyLab(ctx context.Context, cfg settings.Settings, target string, spec probeSpec) (Probe, error) {
+	res, err := c.latencyLabClient(cfg).TSPU(ctx, target, spec.port, spec.sni)
 	if err != nil {
 		return Probe{}, err
 	}
@@ -289,8 +313,8 @@ func (c *Checker) probeLatencyLab(ctx context.Context, cfg settings.Settings, sp
 // probeBschek: the node is blocked when most units that measured it could not
 // reach its port. The panel still reaches the node, so a port closed to
 // Russian mobile networks is a block, not an outage.
-func (c *Checker) probeBschek(ctx context.Context, cfg settings.Settings, spec probeSpec) (Probe, error) {
-	res, err := c.bschekClient(cfg).Probe(ctx, spec.hostPort(), cfg.Bschek.Units)
+func (c *Checker) probeBschek(ctx context.Context, cfg settings.Settings, target string, spec probeSpec) (Probe, error) {
+	res, err := c.bschekClient(cfg).Probe(ctx, hostPort(target, spec.port), cfg.Bschek.Units)
 	if err != nil {
 		return Probe{}, err
 	}
@@ -326,7 +350,7 @@ func (c *Checker) probeReported(cfg settings.Settings, id string, spec probeSpec
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	name := providerNames[p.Provider]
-	target := spec.hostPort()
+	target := hostPort(p.Target, spec.port)
 	meta := map[string]any{"node": spec.name, "target": target, "sni": spec.sni, "manual": p.Manual, "provider": p.Provider}
 	if p.Cost > 0 {
 		meta["cost"] = p.Cost
@@ -460,16 +484,17 @@ func (c *Checker) BschekUnits(ctx context.Context, cfg settings.Settings) ([]bsc
 	return c.bschekClient(cfg).Units(ctx)
 }
 
-// BschekPreview prices one probe of a node through the selected units.
+// BschekPreview prices one probe through the selected units. The price does
+// not depend on the target, and a node's private address would be refused.
 func (c *Checker) BschekPreview(ctx context.Context, cfg settings.Settings) (int, error) {
-	target := "example.com:443"
-	c.probeMu.Lock()
-	for _, s := range c.probeSpecs {
-		target = s.hostPort()
-		break
+	return c.bschekClient(cfg).Preview(ctx, "example.com:443", cfg.Bschek.Units)
+}
+
+func firstOr(list []string, def string) string {
+	if len(list) > 0 {
+		return list[0]
 	}
-	c.probeMu.Unlock()
-	return c.bschekClient(cfg).Preview(ctx, target, cfg.Bschek.Units)
+	return def
 }
 
 // probeViews copies the latest probes of every node, in provider order.
