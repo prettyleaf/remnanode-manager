@@ -19,6 +19,9 @@ const outcomeTone: Record<string, DotColor> = {
   unreachable: "gray",
 }
 
+/** The node and its hosts have no address reachable from outside; nothing was paid for. */
+const noPublicAddress = (error: string) => error.startsWith("no public IPv4 address")
+
 /** The newer of two probes, by start time. */
 function latest(a?: NodeProbe, b?: NodeProbe): NodeProbe | undefined {
   if (!a || !b) return a ?? b
@@ -75,7 +78,7 @@ function ProviderProbe({ node, provider }: { node: NodeView; provider: ProbeProv
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
             <StatusDot color={probe.error ? "red" : (outcomeTone[probe.outcome ?? ""] ?? "gray")} />
             <span className="font-medium">
-              {probe.error ? t("probe.failed") : t(`probe.outcome.${probe.outcome}` as TKey)}
+              {probe.error ? t(noPublicAddress(probe.error) ? "probe.noPublic" : "probe.failed") : t(`probe.outcome.${probe.outcome}` as TKey)}
               {provider === "bschek" && probe.verdict && !probe.error && (
                 <span className="font-normal text-muted-foreground tabular-nums"> · {probe.verdict}</span>
               )}
