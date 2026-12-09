@@ -19,7 +19,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Separator } from "@/components/ui/separator"
 import { displayVersion, formatDuration, formatFullDateTime, formatRelative, parseTime, useNow } from "@/lib/format"
 import { useI18n } from "@/lib/i18n"
-import { useAbout } from "@/lib/queries"
+import { useAbout, useStatus } from "@/lib/queries"
+import { StatusDot } from "@/components/status"
 import type { AboutResponse } from "@/lib/types"
 import { cn } from "@/lib/utils"
 
@@ -34,38 +35,78 @@ function GithubIcon() {
   )
 }
 
-/** Version chip for the header; turns amber and pulses when an update is out. */
-export function VersionChip({ className }: { className?: string }) {
+/** Panel connection as a quiet footer item; a broken panel also gets a banner on the home screen. */
+function PanelStatus() {
+  const { t } = useI18n()
+  const { data } = useStatus()
+  if (!data) return null
+  const snap = data.snapshot
+  let color: "green" | "red" | "gray" = "gray"
+  let label = t("header.notConfigured")
+  if (data.checker.configured) {
+    if (snap.panelOk) {
+      color = "green"
+      label = t("header.panelOk", { version: snap.panelVersion ? `v${snap.panelVersion}` : "" }).trim()
+    } else if (snap.panelErrorCode) {
+      color = "red"
+      label = t("header.panelDown")
+    }
+  }
+  return (
+    <>
+      <span className="me-auto flex items-center gap-1.5 ps-3 text-muted-foreground sm:ps-6" title={snap.panelError || undefined}>
+        <StatusDot color={color} className="size-1.5" />
+        Remnawave · {label}
+      </span>
+    </>
+  )
+}
+
+/**
+ * Beszel-style footer: repository · product and version · update notice.
+ * The version opens the build information dialog.
+ */
+export function FooterLinks() {
   const { t } = useI18n()
   const { data } = useAbout()
   const [open, setOpen] = useState(false)
-  if (!data) return null
+  if (!data) return <div className="h-12" />
   const update = data.update.available
+  const isRelease = data.update.channel === "release"
+  const latest = isRelease ? displayVersion(data.update.latest ?? "") : short(data.update.latest ?? "")
+  const link = "rounded-sm text-muted-foreground transition-colors duration-75 outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
 
   return (
-    <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        title={update ? t("build.updateChip") : t("build.chip")}
-        className={cn(
-          "inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 font-mono text-xs whitespace-nowrap text-muted-foreground transition-colors outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 [&_svg]:size-3.5",
-          update &&
-            "animate-[pulse-ring_2s_ease-out_infinite] border-amber-500/55 motion-reduce:animate-none bg-amber-500/10 text-amber-600 hover:bg-amber-500/15 hover:text-amber-700 dark:text-amber-400 dark:hover:text-amber-300",
-          className,
-        )}
-      >
-        {update ? <span className="size-1.5 rounded-full bg-current shadow-[0_0_0_3px] shadow-amber-500/25" /> : <GitBranchIcon />}
-        {displayVersion(data.build.version)}
+    <footer className="mt-3.5 mb-4 flex flex-wrap items-center justify-end gap-x-1.5 gap-y-1 pe-3 text-xs opacity-80 sm:pe-6">
+      <PanelStatus />
+      <a href={`https://github.com/${data.build.repository}`} target="_blank" rel="noopener noreferrer" className={cn(link, "flex items-center gap-1 [&_svg]:size-3")}>
+        <GithubIcon /> GitHub
+      </a>
+      <Separator orientation="vertical" className="h-2.5! bg-muted-foreground opacity-70" />
+      <button type="button" onClick={() => setOpen(true)} title={t("build.chip")} className={cn(link, "tabular-nums")}>
+        Remnanode Manager {displayVersion(data.build.version)}
       </button>
+      {update && (
+        <>
+          <Separator orientation="vertical" className="h-2.5! bg-muted-foreground opacity-70" />
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            title={t("build.updateChip")}
+            className="rounded-sm text-yellow-600 transition-colors duration-75 outline-none hover:text-yellow-500 focus-visible:ring-2 focus-visible:ring-ring dark:text-yellow-500 dark:hover:text-yellow-400"
+          >
+            {t("footer.update", { version: latest })}
+          </button>
+        </>
+      )}
       <BuildInfoDialog data={data} open={open} onOpenChange={setOpen} />
-    </>
+    </footer>
   )
 }
 
 function Tile({ icon, title, children }: { icon: ReactNode; title: string; children: ReactNode }) {
   return (
-    <div className="grid min-w-0 gap-1.5 rounded-lg border bg-background p-3">
+    <div className="grid min-w-0 gap-1.5 rounded-md border bg-background p-3">
       <div className="flex items-center gap-1.5 text-[11.5px] font-semibold text-muted-foreground [&_svg]:size-3.5">
         {icon}
         {title}
@@ -125,22 +166,17 @@ function BuildInfoDialog({ data, open, onOpenChange }: { data: AboutResponse; op
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle className="flex items-center gap-2.5">
-            <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-              <ActivityIcon className="size-4" />
-            </span>
-            {t("build.title")}
-          </DialogTitle>
+          <DialogTitle>{t("build.title")}</DialogTitle>
         </DialogHeader>
 
-        <div className="grid gap-3.5 rounded-xl border bg-muted/45 p-3.5">
+        <div className="grid gap-3.5 rounded-lg border bg-muted/40 p-3.5">
           <div className="flex flex-wrap items-center gap-2">
-            <Badge className="h-[26px] gap-1.5 px-2.5 font-mono text-[12.5px]">
+            <Badge className="h-[26px] gap-1.5 px-2.5 font-mono text-xs">
               <ActivityIcon className="size-3.5" />
               {displayVersion(build.version)}
             </Badge>
             {ref && (
-              <Badge variant="outline" className="h-[26px] gap-1.5 px-2.5 font-mono text-[12.5px]">
+              <Badge variant="outline" className="h-[26px] gap-1.5 px-2.5 font-mono text-xs">
                 <GitBranchIcon className="size-3.5" />
                 {ref.toUpperCase()}
               </Badge>
@@ -191,10 +227,10 @@ function BuildInfoDialog({ data, open, onOpenChange }: { data: AboutResponse; op
         </div>
 
         {update.available ? (
-          <Alert className="border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300 [&>svg]:text-amber-600 dark:[&>svg]:text-amber-400">
+          <Alert variant="warning">
             <ArrowUpCircleIcon />
             <AlertTitle>{t("build.updateAvailable")}</AlertTitle>
-            <AlertDescription className="text-amber-800/90 dark:text-amber-300/90">
+            <AlertDescription>
               <div className="font-mono">
                 {current} → {latest}
               </div>

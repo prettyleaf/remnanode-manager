@@ -1,13 +1,13 @@
-import { useState } from "react"
-import { Loader2Icon, SearchIcon } from "lucide-react"
+import { useEffect, useState } from "react"
+import { LoaderCircleIcon, XIcon } from "lucide-react"
 
 import { PageHeader } from "@/components/app-shell"
 import { StatusDot } from "@/components/status"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
+import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { formatDateTime, formatDuration } from "@/lib/format"
 import { useI18n, type TKey } from "@/lib/i18n"
 import { useEvents } from "@/lib/queries"
@@ -87,7 +87,7 @@ function useEventText() {
   }
 }
 
-const levelColor = { info: "blue", warn: "amber", error: "red" } as const
+const levelColor = { info: "blue", warn: "yellow", error: "red" } as const
 
 
 export function EventsPage() {
@@ -98,6 +98,12 @@ export function EventsPage() {
   const [query, setQuery] = useState("")
   const text = useEventText()
 
+  // Search runs on the server, so wait for a pause in typing.
+  useEffect(() => {
+    const id = window.setTimeout(() => setQuery(search.trim()), 300)
+    return () => window.clearTimeout(id)
+  }, [search])
+
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } = useEvents({
     type: type === "all" ? "" : type,
     level: level === "all" ? "" : level,
@@ -106,113 +112,118 @@ export function EventsPage() {
   const events = data?.pages.flatMap((p) => p.events) ?? []
 
   return (
-    <>
-      <PageHeader title={t("events.title")} description={t("events.desc")} />
-      <div className="mb-4 flex flex-col gap-2 sm:flex-row">
-        <form
-          className="relative flex-1"
-          onSubmit={(e) => {
-            e.preventDefault()
-            setQuery(search.trim())
-          }}
-        >
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input
-            className="pl-8"
-            placeholder={t("common.search")}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            onBlur={() => setQuery(search.trim())}
-          />
-        </form>
-        <Select value={type} onValueChange={setType}>
-          <SelectTrigger className="sm:w-64">
-            <SelectValue placeholder={t("events.type")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("common.all")}</SelectItem>
-            {eventTypes.map((et) => (
-              <SelectItem key={et} value={et}>
-                {t(`evtype.${et}` as TKey)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Select value={level} onValueChange={setLevel}>
-          <SelectTrigger className="sm:w-40">
-            <SelectValue placeholder={t("events.level")} />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t("common.all")}</SelectItem>
-            {(["info", "warn", "error"] as const).map((l) => (
-              <SelectItem key={l} value={l}>
-                {t(`events.level.${l}`)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-      <Card className="py-0">
-        <CardContent className="px-0">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-40 pl-4">{t("events.time")}</TableHead>
-                <TableHead>{t("events.event")}</TableHead>
-                <TableHead className="hidden pr-4 md:table-cell">{t("events.details")}</TableHead>
+    <Card className="w-full px-3 py-5 sm:px-6 sm:py-6">
+      <PageHeader
+        title={t("events.title")}
+        description={t("events.desc")}
+        actions={
+          <>
+            <div className="relative min-w-0 basis-full md:w-56 md:basis-auto">
+              <Input
+                className="ps-4 pe-10"
+                placeholder={t("home.filter")}
+                aria-label={t("home.filter")}
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+              />
+              {search && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  aria-label={t("home.clear")}
+                  className="absolute end-1.5 top-1/2 -translate-y-1/2 text-muted-foreground"
+                  onClick={() => setSearch("")}
+                >
+                  <XIcon />
+                </Button>
+              )}
+            </div>
+            <Select value={type} onValueChange={setType}>
+              <SelectTrigger className="min-w-0 flex-1 md:w-56 md:flex-none" aria-label={t("events.type")}>
+                <SelectValue placeholder={t("events.type")} />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="all">{t("common.all")}</SelectItem>
+                {eventTypes.map((et) => (
+                  <SelectItem key={et} value={et}>
+                    {t(`evtype.${et}` as TKey)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Select value={level} onValueChange={setLevel}>
+              <SelectTrigger className="w-36" aria-label={t("events.level")}>
+                <SelectValue placeholder={t("events.level")} />
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="all">{t("common.all")}</SelectItem>
+                {(["info", "warn", "error"] as const).map((l) => (
+                  <SelectItem key={l} value={l}>
+                    <StatusDot color={levelColor[l]} />
+                    {t(`events.level.${l}`)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </>
+        }
+      />
+      <div className="relative max-w-full overflow-auto rounded-md border">
+        <table className="w-full text-sm">
+          <TableHeader className="border-b-2">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="w-44 ps-6">{t("events.time")}</TableHead>
+              <TableHead>{t("events.event")}</TableHead>
+              <TableHead className="hidden pe-6 md:table-cell">{t("events.details")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={3} className="h-37 text-center">
+                  <LoaderCircleIcon className="mx-auto size-10 animate-spin opacity-60" />
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading && (
-                <TableRow>
-                  <TableCell colSpan={3} className="py-10 text-center">
-                    <Loader2Icon className="mx-auto size-5 animate-spin text-muted-foreground" />
-                  </TableCell>
-                </TableRow>
-              )}
-              {!isLoading && events.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={3} className="py-10 text-center text-muted-foreground">
-                    {t("events.empty")}
-                  </TableCell>
-                </TableRow>
-              )}
-              {events.map((e) => {
-                const { title, details } = text(e)
-                return (
-                  <TableRow key={e.id}>
-                    <TableCell className="pl-4 align-top text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+            )}
+            {!isLoading && events.length === 0 && (
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={3} className="h-37 text-center text-muted-foreground">
+                  {t("events.empty")}
+                </TableCell>
+              </TableRow>
+            )}
+            {events.map((e) => {
+              const { title, details } = text(e)
+              return (
+                <TableRow key={e.id}>
+                  <TableCell className="py-3 ps-6 align-top text-xs whitespace-nowrap text-muted-foreground tabular-nums">
+                    <span className="inline-flex h-5 items-center gap-2.5">
+                      <StatusDot color={levelColor[e.level] ?? "gray"} />
                       {formatDateTime(new Date(e.time), lang)}
-                    </TableCell>
-                    <TableCell className="align-top whitespace-normal">
-                      <div className="flex items-start gap-2">
-                        <span className="mt-1.5">
-                          <StatusDot color={levelColor[e.level] ?? "gray"} />
-                        </span>
-                        <div className="min-w-0">
-                          <div className="text-sm">{title}</div>
-                          {details && <div className="mt-0.5 text-xs break-all text-muted-foreground md:hidden">{details}</div>}
-                        </div>
-                      </div>
-                    </TableCell>
-                    <TableCell className="hidden max-w-md pr-4 align-top text-xs break-all whitespace-normal text-muted-foreground md:table-cell">
-                      {details}
-                    </TableCell>
-                  </TableRow>
-                )
-              })}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+                    </span>
+                  </TableCell>
+                  <TableCell className="py-3 align-top">
+                    <div className="leading-5">{title}</div>
+                    {details && <div className="mt-0.5 text-xs break-all text-muted-foreground md:hidden">{details}</div>}
+                  </TableCell>
+                  <TableCell className="hidden max-w-md py-3 pe-6 align-top text-xs leading-5 break-all text-muted-foreground md:table-cell">
+                    {details}
+                  </TableCell>
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </table>
+      </div>
       {hasNextPage && (
         <div className="mt-4 flex justify-center">
           <Button variant="outline" onClick={() => fetchNextPage()} disabled={isFetchingNextPage}>
-            {isFetchingNextPage && <Loader2Icon className="animate-spin" />}
+            {isFetchingNextPage && <LoaderCircleIcon className="animate-spin" />}
             {t("common.loadMore")}
           </Button>
         </div>
       )}
-    </>
+    </Card>
   )
 }

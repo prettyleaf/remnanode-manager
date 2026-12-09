@@ -1,0 +1,639 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-09T12:15:36+00:00",
+  "title": "Design System: Remnanode Manager",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "Warm Paper Ground",
+        "tonalRamp": [
+          "hsl(30 8% 15%)",
+          "hsl(30 8% 25%)",
+          "hsl(30 8% 35%)",
+          "hsl(30 8% 45%)",
+          "hsl(30 8% 60%)",
+          "hsl(30 8% 75%)",
+          "hsl(30 8% 87%)",
+          "hsl(30 8% 95%)"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Near-Black Ink",
+        "tonalRamp": [
+          "hsl(30 2% 15%)",
+          "hsl(30 2% 25%)",
+          "hsl(30 2% 35%)",
+          "hsl(30 2% 45%)",
+          "hsl(30 2% 60%)",
+          "hsl(30 2% 75%)",
+          "hsl(30 2% 87%)",
+          "hsl(30 2% 95%)"
+        ]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "White Card",
+        "tonalRamp": [
+          "hsl(30 4% 15%)",
+          "hsl(30 4% 25%)",
+          "hsl(30 4% 35%)",
+          "hsl(30 4% 45%)",
+          "hsl(30 4% 60%)",
+          "hsl(30 4% 75%)",
+          "hsl(30 4% 87%)",
+          "hsl(30 4% 95%)"
+        ]
+      },
+      "primary": {
+        "role": "primary",
+        "displayName": "Graphite Ink",
+        "tonalRamp": [
+          "hsl(240 6% 15%)",
+          "hsl(240 6% 25%)",
+          "hsl(240 6% 35%)",
+          "hsl(240 6% 45%)",
+          "hsl(240 6% 60%)",
+          "hsl(240 6% 75%)",
+          "hsl(240 6% 87%)",
+          "hsl(240 6% 95%)"
+        ]
+      },
+      "primary-foreground": {
+        "role": "neutral",
+        "displayName": "Paper White",
+        "tonalRamp": [
+          "hsl(30 4% 15%)",
+          "hsl(30 4% 25%)",
+          "hsl(30 4% 35%)",
+          "hsl(30 4% 45%)",
+          "hsl(30 4% 60%)",
+          "hsl(30 4% 75%)",
+          "hsl(30 4% 87%)",
+          "hsl(30 4% 95%)"
+        ]
+      },
+      "secondary": {
+        "role": "neutral",
+        "displayName": "Cool Mist",
+        "tonalRamp": [
+          "hsl(240 5% 15%)",
+          "hsl(240 5% 25%)",
+          "hsl(240 5% 35%)",
+          "hsl(240 5% 45%)",
+          "hsl(240 5% 60%)",
+          "hsl(240 5% 75%)",
+          "hsl(240 5% 87%)",
+          "hsl(240 5% 95%)"
+        ]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Warm Stone Muted",
+        "tonalRamp": [
+          "hsl(26 6% 15%)",
+          "hsl(26 6% 25%)",
+          "hsl(26 6% 35%)",
+          "hsl(26 6% 45%)",
+          "hsl(26 6% 60%)",
+          "hsl(26 6% 75%)",
+          "hsl(26 6% 87%)",
+          "hsl(26 6% 95%)"
+        ]
+      },
+      "muted-foreground": {
+        "role": "neutral",
+        "displayName": "Stone Text",
+        "tonalRamp": [
+          "hsl(24 3% 15%)",
+          "hsl(24 3% 25%)",
+          "hsl(24 3% 35%)",
+          "hsl(24 3% 45%)",
+          "hsl(24 3% 60%)",
+          "hsl(24 3% 75%)",
+          "hsl(24 3% 87%)",
+          "hsl(24 3% 95%)"
+        ]
+      },
+      "accent": {
+        "role": "neutral",
+        "displayName": "Rose Linen Accent",
+        "tonalRamp": [
+          "hsl(20 23% 15%)",
+          "hsl(20 23% 25%)",
+          "hsl(20 23% 35%)",
+          "hsl(20 23% 45%)",
+          "hsl(20 23% 60%)",
+          "hsl(20 23% 75%)",
+          "hsl(20 23% 87%)",
+          "hsl(20 23% 95%)"
+        ]
+      },
+      "border": {
+        "role": "neutral",
+        "displayName": "Warm Hairline",
+        "tonalRamp": [
+          "hsl(30 8% 15%)",
+          "hsl(30 8% 25%)",
+          "hsl(30 8% 35%)",
+          "hsl(30 8% 45%)",
+          "hsl(30 8% 60%)",
+          "hsl(30 8% 75%)",
+          "hsl(30 8% 87%)",
+          "hsl(30 8% 95%)"
+        ]
+      },
+      "input": {
+        "role": "neutral",
+        "displayName": "Field Stroke",
+        "tonalRamp": [
+          "hsl(30 4% 15%)",
+          "hsl(30 4% 25%)",
+          "hsl(30 4% 35%)",
+          "hsl(30 4% 45%)",
+          "hsl(30 4% 60%)",
+          "hsl(30 4% 75%)",
+          "hsl(30 4% 87%)",
+          "hsl(30 4% 95%)"
+        ]
+      },
+      "ring": {
+        "role": "neutral",
+        "displayName": "Focus Stone",
+        "tonalRamp": [
+          "hsl(30 4% 15%)",
+          "hsl(30 4% 25%)",
+          "hsl(30 4% 35%)",
+          "hsl(30 4% 45%)",
+          "hsl(30 4% 60%)",
+          "hsl(30 4% 75%)",
+          "hsl(30 4% 87%)",
+          "hsl(30 4% 95%)"
+        ]
+      },
+      "table-header": {
+        "role": "neutral",
+        "displayName": "Cool Header Tint",
+        "tonalRamp": [
+          "hsl(225 6% 15%)",
+          "hsl(225 6% 25%)",
+          "hsl(225 6% 35%)",
+          "hsl(225 6% 45%)",
+          "hsl(225 6% 60%)",
+          "hsl(225 6% 75%)",
+          "hsl(225 6% 87%)",
+          "hsl(225 6% 95%)"
+        ]
+      },
+      "destructive": {
+        "role": "error",
+        "displayName": "Destructive Red",
+        "tonalRamp": [
+          "hsl(0 66% 15%)",
+          "hsl(0 66% 25%)",
+          "hsl(0 66% 35%)",
+          "hsl(0 66% 45%)",
+          "hsl(0 66% 60%)",
+          "hsl(0 66% 75%)",
+          "hsl(0 66% 87%)",
+          "hsl(0 66% 95%)"
+        ]
+      },
+      "state-green": {
+        "role": "success",
+        "displayName": "Beszel Green",
+        "tonalRamp": [
+          "hsl(140 54% 12%)",
+          "hsl(140 54% 20%)",
+          "hsl(140 53% 29%)",
+          "hsl(140 52% 38%)",
+          "hsl(140 50% 48%)",
+          "hsl(140 49% 60%)",
+          "hsl(140 48% 70%)",
+          "hsl(140 50% 90%)"
+        ]
+      },
+      "state-yellow": {
+        "role": "warning",
+        "displayName": "Signal Yellow",
+        "tonalRamp": [
+          "oklch(28% 0.06 86)",
+          "oklch(42% 0.1 86)",
+          "oklch(55% 0.13 86)",
+          "oklch(68% 0.16 86)",
+          "oklch(79.5% 0.184 86)",
+          "oklch(87% 0.15 86)",
+          "oklch(93% 0.09 86)",
+          "oklch(97% 0.04 86)"
+        ]
+      },
+      "state-red": {
+        "role": "error",
+        "displayName": "Alarm Red",
+        "tonalRamp": [
+          "oklch(25% 0.09 25)",
+          "oklch(35% 0.13 25)",
+          "oklch(45% 0.18 25)",
+          "oklch(55% 0.21 25)",
+          "oklch(63.7% 0.237 25)",
+          "oklch(75% 0.16 25)",
+          "oklch(87% 0.08 25)",
+          "oklch(95% 0.03 25)"
+        ]
+      },
+      "dark-ground": {
+        "role": "neutral",
+        "displayName": "Graphite Ground",
+        "tonalRamp": [
+          "hsl(220 5.5% 15%)",
+          "hsl(220 5.5% 25%)",
+          "hsl(220 5.5% 35%)",
+          "hsl(220 5.5% 45%)",
+          "hsl(220 5.5% 60%)",
+          "hsl(220 5.5% 75%)",
+          "hsl(220 5.5% 87%)",
+          "hsl(220 5.5% 95%)"
+        ]
+      },
+      "dark-card": {
+        "role": "neutral",
+        "displayName": "Lifted Graphite",
+        "tonalRamp": [
+          "hsl(220 5.5% 15%)",
+          "hsl(220 5.5% 25%)",
+          "hsl(220 5.5% 35%)",
+          "hsl(220 5.5% 45%)",
+          "hsl(220 5.5% 60%)",
+          "hsl(220 5.5% 75%)",
+          "hsl(220 5.5% 87%)",
+          "hsl(220 5.5% 95%)"
+        ]
+      },
+      "dark-ink": {
+        "role": "neutral",
+        "displayName": "Pale Ink (dark)",
+        "tonalRamp": [
+          "hsl(220 2% 15%)",
+          "hsl(220 2% 25%)",
+          "hsl(220 2% 35%)",
+          "hsl(220 2% 45%)",
+          "hsl(220 2% 60%)",
+          "hsl(220 2% 75%)",
+          "hsl(220 2% 87%)",
+          "hsl(220 2% 95%)"
+        ]
+      },
+      "dark-primary": {
+        "role": "primary",
+        "displayName": "Pale Ink",
+        "tonalRamp": [
+          "hsl(220 2% 15%)",
+          "hsl(220 2% 25%)",
+          "hsl(220 2% 35%)",
+          "hsl(220 2% 45%)",
+          "hsl(220 2% 60%)",
+          "hsl(220 2% 75%)",
+          "hsl(220 2% 87%)",
+          "hsl(220 2% 95%)"
+        ]
+      },
+      "dark-muted": {
+        "role": "neutral",
+        "displayName": "Graphite Muted",
+        "tonalRamp": [
+          "hsl(220 6% 15%)",
+          "hsl(220 6% 25%)",
+          "hsl(220 6% 35%)",
+          "hsl(220 6% 45%)",
+          "hsl(220 6% 60%)",
+          "hsl(220 6% 75%)",
+          "hsl(220 6% 87%)",
+          "hsl(220 6% 95%)"
+        ]
+      },
+      "dark-muted-foreground": {
+        "role": "neutral",
+        "displayName": "Graphite Stone Text",
+        "tonalRamp": [
+          "hsl(220 4% 15%)",
+          "hsl(220 4% 25%)",
+          "hsl(220 4% 35%)",
+          "hsl(220 4% 45%)",
+          "hsl(220 4% 60%)",
+          "hsl(220 4% 75%)",
+          "hsl(220 4% 87%)",
+          "hsl(220 4% 95%)"
+        ]
+      },
+      "dark-accent": {
+        "role": "neutral",
+        "displayName": "Graphite Accent",
+        "tonalRamp": [
+          "hsl(220 5% 15%)",
+          "hsl(220 5% 25%)",
+          "hsl(220 5% 35%)",
+          "hsl(220 5% 45%)",
+          "hsl(220 5% 60%)",
+          "hsl(220 5% 75%)",
+          "hsl(220 5% 87%)",
+          "hsl(220 5% 95%)"
+        ]
+      },
+      "dark-border": {
+        "role": "neutral",
+        "displayName": "Graphite Hairline",
+        "tonalRamp": [
+          "hsl(220 3% 15%)",
+          "hsl(220 3% 25%)",
+          "hsl(220 3% 35%)",
+          "hsl(220 3% 45%)",
+          "hsl(220 3% 60%)",
+          "hsl(220 3% 75%)",
+          "hsl(220 3% 87%)",
+          "hsl(220 3% 95%)"
+        ]
+      },
+      "dark-input": {
+        "role": "neutral",
+        "displayName": "Graphite Field Stroke",
+        "tonalRamp": [
+          "hsl(220 4% 15%)",
+          "hsl(220 4% 25%)",
+          "hsl(220 4% 35%)",
+          "hsl(220 4% 45%)",
+          "hsl(220 4% 60%)",
+          "hsl(220 4% 75%)",
+          "hsl(220 4% 87%)",
+          "hsl(220 4% 95%)"
+        ]
+      },
+      "dark-table-header": {
+        "role": "neutral",
+        "displayName": "Graphite Header Tint",
+        "tonalRamp": [
+          "hsl(220 6% 15%)",
+          "hsl(220 6% 25%)",
+          "hsl(220 6% 35%)",
+          "hsl(220 6% 45%)",
+          "hsl(220 6% 60%)",
+          "hsl(220 6% 75%)",
+          "hsl(220 6% 87%)",
+          "hsl(220 6% 95%)"
+        ]
+      },
+      "dark-destructive": {
+        "role": "error",
+        "displayName": "Dark Destructive Red",
+        "tonalRamp": [
+          "hsl(0 62% 15%)",
+          "hsl(0 62% 25%)",
+          "hsl(0 62% 35%)",
+          "hsl(0 62% 45%)",
+          "hsl(0 62% 60%)",
+          "hsl(0 62% 75%)",
+          "hsl(0 62% 87%)",
+          "hsl(0 62% 95%)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card and page titles, always followed by a muted 14px description. 1.4rem below sm."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section headings inside Settings and the node sheet title."
+      },
+      "dialog-title": {
+        "displayName": "Dialog Title",
+        "purpose": "Dialog and alert-dialog titles."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Table cells, buttons (500), inputs, alerts, descriptions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Row sub-lines, badges, footer, meter footnotes."
+      },
+      "mono": {
+        "displayName": "Mono",
+        "purpose": "Literal machine strings only: versions, commits, key hints."
+      }
+    },
+    "shadows": [
+      {
+        "name": "resting-card",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "Navbar, page cards, active tab."
+      },
+      {
+        "name": "hover-lift",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+        "purpose": "Grid-view node card on hover; select popovers."
+      },
+      {
+        "name": "overlay",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Dropdowns, dialogs, sheets, unsaved-changes bar, switch thumb."
+      },
+      {
+        "name": "scrim",
+        "value": "rgb(0 0 0 / 0.4)",
+        "purpose": "Modal and sheet overlay background."
+      }
+    ],
+    "motion": [
+      {
+        "name": "state-change",
+        "value": "150ms ease-out",
+        "purpose": "Colour, background, border and opacity transitions on controls."
+      },
+      {
+        "name": "ease-out-strong",
+        "value": "cubic-bezier(0.23, 1, 0.32, 1)",
+        "purpose": "Meter width (300ms), switch thumb (200ms), sheet slide (300ms)."
+      },
+      {
+        "name": "press",
+        "value": "scale(0.96)",
+        "purpose": "Button active state, except menu triggers."
+      },
+      {
+        "name": "alarm-ping",
+        "value": "ping 1.5s infinite",
+        "purpose": "Status dot ring for down nodes, at-risk hosts and the block badge; hidden under reduced motion."
+      },
+      {
+        "name": "instant-palette",
+        "value": "none",
+        "purpose": "Command palette opens and closes with no animation."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "xs",
+        "value": "26.6rem"
+      },
+      {
+        "name": "sm",
+        "value": "40rem"
+      },
+      {
+        "name": "md",
+        "value": "48rem"
+      },
+      {
+        "name": "md-lg",
+        "value": "53rem"
+      },
+      {
+        "name": "lg",
+        "value": "64rem"
+      },
+      {
+        "name": "container",
+        "value": "1500px"
+      }
+    ],
+    "credit": "Visual language adapted from Beszel (https://github.com/henrygd/beszel, MIT). Country flags: Twemoji Mozilla via country-flag-emoji-polyfill (CC BY 4.0)."
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Graphite filled button; the single primary action of a dialog or form.",
+      "html": "<button class=\"ds-btn-primary\">Save</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 8px 16px; border-radius: calc(var(--radius, 0.8rem) - 2px); font: 500 14px/20px TwemojiCountryFlags, 'Inter Variable', Inter, system-ui, sans-serif; cursor: pointer; transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, scale 150ms ease-out; border: none; background: var(--primary, hsl(240 5.88% 10%)); color: var(--primary-foreground, hsl(30 0% 100%)); } .ds-btn-primary:hover { background: color-mix(in oklab, var(--primary, hsl(240 5.88% 10%)) 90%, transparent); } .ds-btn-primary:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--background, hsl(30 8% 98%)), 0 0 0 4px var(--ring, hsl(30 3.97% 49.41%)); } .ds-btn-primary:active { scale: 0.96; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Hairline-bordered button on the ground colour; 'Check now', row actions, the search trigger.",
+      "html": "<button class=\"ds-btn-outline\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/></svg>Check now</button>",
+      "css": ".ds-btn-outline { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 8px 16px; border-radius: calc(var(--radius, 0.8rem) - 2px); font: 500 14px/20px TwemojiCountryFlags, 'Inter Variable', Inter, system-ui, sans-serif; cursor: pointer; transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, scale 150ms ease-out; border: 1px solid var(--border, hsl(30 8.11% 85.49%)); background: var(--background, hsl(30 8% 98%)); color: var(--foreground, hsl(30 0% 10%)); } .ds-btn-outline:hover { background: color-mix(in oklab, var(--accent, hsl(20 23.08% 94%)) 70%, transparent); } .ds-btn-outline:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--background, hsl(30 8% 98%)), 0 0 0 4px var(--ring, hsl(30 3.97% 49.41%)); } .ds-btn-outline:active { scale: 0.96; }"
+    },
+    {
+      "name": "Ghost Icon Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Icon-only 40px ghost button for nav links and toolbar actions; accent fill when active.",
+      "html": "<button class=\"ds-btn-ghost\" aria-label=\"Search\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg></button>",
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 8px 16px; border-radius: calc(var(--radius, 0.8rem) - 2px); font: 500 14px/20px TwemojiCountryFlags, 'Inter Variable', Inter, system-ui, sans-serif; cursor: pointer; transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, scale 150ms ease-out; width: 40px; padding: 0; border: none; background: transparent; color: var(--foreground, hsl(30 0% 10%)); } .ds-btn-ghost:hover, .ds-btn-ghost[aria-current=page] { background: color-mix(in oklab, var(--accent, hsl(20 23.08% 94%)) 70%, transparent); } .ds-btn-ghost:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--background, hsl(30 8% 98%)), 0 0 0 4px var(--ring, hsl(30 3.97% 49.41%)); }"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "40px text field on the ground colour with a hairline border and offset focus ring.",
+      "html": "<input class=\"ds-input\" placeholder=\"Filter...\" aria-label=\"Filter\">",
+      "css": ".ds-input { height: 40px; width: 100%; padding: 8px 12px; border: 1px solid var(--border, hsl(30 8.11% 85.49%)); border-radius: calc(var(--radius, 0.8rem) - 2px); background: var(--background, hsl(30 8% 98%)); color: var(--foreground, hsl(30 0% 10%)); font: 400 14px/20px TwemojiCountryFlags, 'Inter Variable', Inter, system-ui, sans-serif; transition: border-color 150ms, box-shadow 150ms; } .ds-input::placeholder { color: var(--muted-foreground, hsl(24 2.79% 35.1%)); } .ds-input:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--background, hsl(30 8% 98%)), 0 0 0 4px var(--ring, hsl(30 3.97% 49.41%)); }"
+    },
+    {
+      "name": "Floating Navbar",
+      "kind": "nav",
+      "refersTo": "navbar",
+      "description": "Navbar as a card: wordmark, search trigger, icon links, outline 'Check now'.",
+      "html": "<header class=\"ds-nav\"><span class=\"ds-wordmark\"><b>remnanode</b> <span>manager</span></span><span class=\"ds-nav-sp\"></span><button class=\"ds-nav-btn\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/></svg>Check now</button></header>",
+      "css": ".ds-nav { display: flex; align-items: center; height: 64px; padding: 0 12px 0 24px; border: 1px solid color-mix(in oklab, var(--border, hsl(30 8.11% 85.49%)) 60%, transparent); border-radius: calc(var(--radius, 0.8rem) - 2px); background: var(--card, hsl(30 0% 100%)); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); font-family: TwemojiCountryFlags, 'Inter Variable', Inter, system-ui, sans-serif; } .ds-wordmark { font-size: 18px; line-height: 1; letter-spacing: -0.025em; } .ds-wordmark b { font-weight: 700; } .ds-wordmark span { font-weight: 500; color: var(--muted-foreground, hsl(24 2.79% 35.1%)); } .ds-nav-sp { flex: 1; } .ds-nav-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 40px; padding: 8px 16px; border-radius: calc(var(--radius, 0.8rem) - 2px); font: 500 14px/20px TwemojiCountryFlags, 'Inter Variable', Inter, system-ui, sans-serif; cursor: pointer; transition: color 150ms ease-out, background-color 150ms ease-out, border-color 150ms ease-out, scale 150ms ease-out; border: 1px solid var(--border, hsl(30 8.11% 85.49%)); background: var(--background, hsl(30 8% 98%)); color: var(--foreground, hsl(30 0% 10%)); } .ds-nav-btn:hover { background: color-mix(in oklab, var(--accent, hsl(20 23.08% 94%)) 70%, transparent); } .ds-nav-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--background, hsl(30 8% 98%)), 0 0 0 4px var(--ring, hsl(30 3.97% 49.41%)); }"
+    },
+    {
+      "name": "State Badge",
+      "kind": "chip",
+      "refersTo": "badge",
+      "description": "Pill badge for host state; tinted 200 fill with 800 text per state.",
+      "html": "<span class=\"ds-badge ds-badge-danger\">Disabled by manager</span> <span class=\"ds-badge ds-badge-warn\">At risk</span> <span class=\"ds-badge ds-badge-ok\">OK</span>",
+      "css": ".ds-badge { display: inline-flex; align-items: center; padding: 2px 10px; border-radius: 9999px; font: 500 12px/16px TwemojiCountryFlags, 'Inter Variable', Inter, system-ui, sans-serif; } .ds-badge-danger { background: oklch(88.5% 0.062 18.334); color: oklch(44.4% 0.177 26.899); } .ds-badge-warn { background: oklch(94.5% 0.129 101.54); color: oklch(47.6% 0.114 61.907); } .ds-badge-ok { background: hsl(140 49% 80%); color: hsl(140 54% 20%); }"
+    },
+    {
+      "name": "Page Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "One big card per concern: title, muted description, bordered table bleeding to the inner edge.",
+      "html": "<section class=\"ds-card\"><h3>All nodes</h3><p>27 of 30 online · checked 8 seconds ago</p></section>",
+      "css": ".ds-card { padding: 24px; border: 1px solid color-mix(in oklab, var(--border, hsl(30 8.11% 85.49%)) 60%, transparent); border-radius: var(--radius, 0.8rem); background: var(--card, hsl(30 0% 100%)); color: var(--card-foreground, hsl(240 6% 12%)); box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.05); font-family: TwemojiCountryFlags, 'Inter Variable', Inter, system-ui, sans-serif; } .ds-card h3 { margin: 0 0 8px; font-size: 24px; font-weight: 600; line-height: 1; letter-spacing: -0.025em; } .ds-card p { margin: 0; font-size: 14px; color: var(--muted-foreground, hsl(24 2.79% 35.1%)); }"
+    },
+    {
+      "name": "Sortable Table Header",
+      "kind": "custom",
+      "refersTo": "table-header",
+      "description": "Tinted header band; sortable columns are ghost buttons with icon, label and up-down arrow.",
+      "html": "<div class=\"ds-thead\"><button class=\"ds-sort ds-sort-active\">Node<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"opacity:.7\"><path d=\"m21 16-4 4-4-4\"/><path d=\"M17 20V4\"/><path d=\"m3 8 4-4 4 4\"/><path d=\"M7 4v16\"/></svg></button><button class=\"ds-sort\">Traffic<svg width=\"16\" height=\"16\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"opacity:.7\"><path d=\"m21 16-4 4-4-4\"/><path d=\"M17 20V4\"/><path d=\"m3 8 4-4 4 4\"/><path d=\"M7 4v16\"/></svg></button><span class=\"ds-th\">Exclude</span></div>",
+      "css": ".ds-thead { display: flex; align-items: center; gap: 4px; height: 48px; padding: 0 6px; background: var(--table-header, hsl(225 6% 97%)); border: 1px solid var(--border, hsl(30 8.11% 85.49%)); border-bottom-width: 2px; border-radius: calc(var(--radius, 0.8rem) - 2px) calc(var(--radius, 0.8rem) - 2px) 0 0; font-family: TwemojiCountryFlags, 'Inter Variable', Inter, system-ui, sans-serif; } .ds-sort, .ds-th { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; font: 500 14px/20px TwemojiCountryFlags, 'Inter Variable', Inter, system-ui, sans-serif; color: var(--muted-foreground, hsl(24 2.79% 35.1%)); } .ds-sort { border: none; background: transparent; border-radius: calc(var(--radius, 0.8rem) - 2px); cursor: pointer; transition: background-color 75ms; } .ds-sort:hover, .ds-sort-active { background: color-mix(in oklab, var(--accent, hsl(20 23.08% 94%)) 70%, transparent); color: var(--foreground, hsl(30 0% 10%)); } .ds-sort:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--background, hsl(30 8% 98%)), 0 0 0 4px var(--ring, hsl(30 3.97% 49.41%)); }"
+    },
+    {
+      "name": "State Meter",
+      "kind": "custom",
+      "refersTo": "meter-track",
+      "description": "Signature cell: value label left, flat state-coloured bar right; red/yellow fills keep 8% minimum, red tints the track, optional threshold marker.",
+      "html": "<div class=\"ds-meter\"><span class=\"ds-ml\">68%</span><span class=\"ds-mt\"><span class=\"ds-mf g\" style=\"width:68%\"></span><span class=\"ds-mk\" style=\"left:95%\"></span></span></div><div class=\"ds-meter\"><span class=\"ds-ml y\">90%</span><span class=\"ds-mt\"><span class=\"ds-mf y\" style=\"width:90%\"></span><span class=\"ds-mk\" style=\"left:95%\"></span></span></div><div class=\"ds-meter\"><span class=\"ds-ml r\">2</span><span class=\"ds-mt red\"><span class=\"ds-mf r\" style=\"width:8%\"></span></span></div>",
+      "css": ".ds-meter { display: flex; align-items: center; gap: 8px; width: 220px; margin: 6px 0; font: 400 14px/20px TwemojiCountryFlags, 'Inter Variable', Inter, system-ui, sans-serif; font-variant-numeric: tabular-nums; letter-spacing: -0.025em; } .ds-ml { min-width: 36px; } .ds-ml.y { color: oklch(55.4% 0.135 66.442); } .ds-ml.r { color: oklch(57.7% 0.245 27.325); font-weight: 500; } .ds-mt { position: relative; display: grid; flex: 1; height: 1em; overflow: hidden; border-radius: calc(var(--radius, 0.8rem) - 4px); background: var(--muted, hsl(26 6% 94%)); } .ds-mt.red { background: color-mix(in oklab, oklch(63.7% 0.237 25.331) 15%, transparent); } .ds-mf { height: 100%; transition: width 300ms cubic-bezier(0.23, 1, 0.32, 1); } .ds-mf.g { background: hsl(140 50% 48%); } .ds-mf.y { background: oklch(79.5% 0.184 86.047); } .ds-mf.r { background: oklch(63.7% 0.237 25.331); } .ds-mk { position: absolute; top: 0; bottom: 0; width: 1px; background: color-mix(in oklab, var(--foreground, hsl(30 0% 10%)) 45%, transparent); }"
+    },
+    {
+      "name": "Status Dot",
+      "kind": "custom",
+      "refersTo": "status-dot",
+      "description": "8px state circle; a 1.5s ping ring only marks an alarm (down node, at-risk host).",
+      "html": "<span class=\"ds-dot\"><span class=\"g\"></span></span> <span class=\"ds-dot\"><span class=\"y\"></span></span> <span class=\"ds-dot\"><span class=\"r ping\"></span><span class=\"r\"></span></span>",
+      "css": ".ds-dot { position: relative; display: inline-flex; width: 8px; height: 8px; } .ds-dot span { position: absolute; inset: 0; border-radius: 9999px; } .ds-dot .g { background: hsl(140 50% 48%); } .ds-dot .y { background: oklch(79.5% 0.184 86.047); } .ds-dot .r { background: oklch(63.7% 0.237 25.331); } .ds-dot .ping { animation: ds-ping 1.5s cubic-bezier(0,0,0.2,1) infinite; opacity: .75; } @keyframes ds-ping { 75%,100% { transform: scale(2); opacity: 0; } } @media (prefers-reduced-motion: reduce) { .ds-dot .ping { display: none; } }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Quiet Hub",
+    "overview": "The visual language is a faithful adaptation of [Beszel](https://github.com/henrygd/beszel) by henrygd (MIT): its palette, radii, card and table vocabulary, state dots and meter cells. The product's own contribution is the wordmark and the node/host semantics layered onto that vocabulary. Credit Beszel wherever this system is described or extended.\n\nOne calm, dense table of every node is the product; everything else is a quiet card around it. The page is a centred column (max 1500px) holding a floating navbar card, optional alert banners, and one large card per concern, each with a bordered table inside. Colour is almost absent: warm off-white ground and white cards in light mode, graphite ground and a barely lifted card in dark mode, with green, yellow and red reserved for state. A glance down one column finds the sick node because nothing else on the screen competes with those three hues.\n\nDensity is that of a monitoring tool, not a marketing page: 14px body, 40px controls, 48px header rows, tabular numerals in every number column. Motion is restrained to short colour and opacity changes; the only looping animation is a ping on a status dot that marks an alarm. There is no sidebar, no stat-tile row, no scattered dashboard cards.",
+    "keyCharacteristics": [
+      "Beszel's palette verbatim, light and dark, with state colour as the only chroma.",
+      "One family (Inter Variable) at every role; Twemoji country flags via unicode-range only.",
+      "Floating navbar card, then one big card per page with a bordered, tinted-header table inside.",
+      "The flat state-coloured meter as the signature cell for traffic vs limit and online vs usual.",
+      "Hairline borders and an extra-small shadow; depth comes from tone, not lift."
+    ],
+    "rules": [
+      {
+        "name": "The Three Lights Rule",
+        "body": "Green, yellow and red are the only state colours, and they are spent only on state: dots, meter fills, state badges, alert banners and state text. Nothing decorative is ever green, yellow or red.",
+        "section": "colors"
+      },
+      {
+        "name": "The Paused Is Faded Rule",
+        "body": "An excluded, disabled or unknown thing is shown in primary at 40% opacity, never in a fourth hue.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Family Rule",
+        "body": "Inter Variable is the only text face. Monospace is allowed only for literal machine strings (versions, commits, key hints).",
+        "section": "typography"
+      },
+      {
+        "name": "The Tabular Rule",
+        "body": "Every number that sits in a column or next to a meter uses tabular numerals.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Page Rule",
+        "body": "Nothing that lives in the page flow casts more than the extra-small shadow at rest.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** credit Beszel (henrygd/beszel, MIT) as the source of the visual language when extending this system.",
+      "**Do** put every new list in a bordered table inside one page card, with the tinted header and ghost sort buttons.",
+      "**Do** express a quantity against a limit or a baseline with the state meter, keeping the 8% minimum for red and yellow fills.",
+      "**Do** keep controls at 40px with radius minus 2px, and use outline or ghost buttons unless an action is the single primary on a dialog.",
+      "**Do** use tabular numerals for every number in a column, meter label or footer version.",
+      "**Do** keep transitions to 150-200ms colour and opacity changes; palettes and menus opened from the keyboard many times a day appear instantly."
+    ],
+    "donts": [
+      "**Don't** use green, yellow or red for anything that is not state.",
+      "**Don't** add a second type family, a display face, or eyebrow/kicker labels above titles; a title is followed by its muted description, never preceded by a label.",
+      "**Don't** add a sidebar, stat-tile rows, or loose dashboard cards around the node table.",
+      "**Don't** raise in-flow surfaces above the extra-small shadow; larger shadows belong to overlays.",
+      "**Don't** add page-load choreography or looping animation beyond the alarm ping on a status dot.",
+      "**Don't** use the Beszel logo; the product carries its own two-weight wordmark."
+    ]
+  }
+}

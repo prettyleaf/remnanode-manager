@@ -1,129 +1,86 @@
 import { useState, type ReactNode } from "react"
-import { NavLink, Outlet, useNavigate } from "react-router"
-import { useQueryClient, useMutation } from "@tanstack/react-query"
-import { toast } from "sonner"
+import { Link, Outlet, useMatch, useNavigate } from "react-router"
 import {
-  ActivityIcon,
-  GlobeIcon,
-  LayoutDashboardIcon,
+  LanguagesIcon,
   LogOutIcon,
   MenuIcon,
   RefreshCwIcon,
-  ScrollTextIcon,
-  ServerIcon,
-  SettingsIcon,
+  SearchIcon,
   UserCogIcon,
   UserIcon,
 } from "lucide-react"
 
-import { VersionChip } from "@/components/build-info"
-import { LanguageSwitcher, ThemeSwitcher } from "@/components/preferences"
-import { Button } from "@/components/ui/button"
+import { CommandPalette } from "@/components/command-palette"
+import { FooterLinks } from "@/components/build-info"
+import { ModeToggle } from "@/components/preferences"
+import { Button, buttonVariants } from "@/components/ui/button"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet"
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
-import { StatusDot } from "@/components/status"
-import { post } from "@/lib/api"
-import { useI18n, type TKey } from "@/lib/i18n"
+import { navItems, useCheckNow, useLogout } from "@/lib/actions"
+import { useI18n, type Lang } from "@/lib/i18n"
+import { checkPhase, useCheckRequests } from "@/lib/check-state"
+import { useNow } from "@/lib/format"
 import { useAuthState, useStatus } from "@/lib/queries"
 import { cn } from "@/lib/utils"
 
-const nav: { to: string; label: TKey; icon: typeof ActivityIcon }[] = [
-  { to: "/", label: "nav.dashboard", icon: LayoutDashboardIcon },
-  { to: "/hosts", label: "nav.hosts", icon: GlobeIcon },
-  { to: "/nodes", label: "nav.nodes", icon: ServerIcon },
-  { to: "/events", label: "nav.events", icon: ScrollTextIcon },
-  { to: "/settings", label: "nav.settings", icon: SettingsIcon },
-]
+const isMac = typeof navigator !== "undefined" && /mac/i.test(navigator.platform)
 
-function Brand() {
-  const { t } = useI18n()
+/** Own wordmark; the page title carries the product name for screen readers. */
+function Wordmark() {
   return (
-    <div className="flex items-center gap-2.5 px-2">
-      <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-        <ActivityIcon className="size-4" />
-      </div>
-      <div className="min-w-0 leading-tight">
-        <div className="truncate text-sm font-semibold">{t("app.name")}</div>
-        <div className="truncate text-xs text-muted-foreground">{t("app.tagline")}</div>
-      </div>
-    </div>
+    <span className="flex items-baseline gap-1.5 text-[1.05rem] leading-none tracking-tight md:text-lg">
+      <span className="font-bold">remnanode</span>
+      <span className="font-medium text-muted-foreground">manager</span>
+    </span>
   )
 }
 
-function NavItems({ onNavigate }: { onNavigate?: () => void }) {
-  const { t } = useI18n()
-  const { data } = useStatus()
-  const managed = data?.snapshot.stats.hostsManaged ?? 0
-  const atRisk = data?.snapshot.stats.hostsAtRisk ?? 0
+function Kbd({ children }: { children: ReactNode }) {
   return (
-    <nav className="flex flex-col gap-0.5">
-      {nav.map((item) => (
-        <NavLink
-          key={item.to}
-          to={item.to}
-          end={item.to === "/"}
-          onClick={onNavigate}
-          className={({ isActive }) =>
-            cn(
-              "flex items-center gap-2.5 rounded-md px-2.5 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground",
-              isActive && "bg-muted font-medium text-foreground",
-            )
-          }
-        >
-          <item.icon className="size-4" />
-          <span className="flex-1">{t(item.label)}</span>
-          {item.to === "/hosts" && (managed > 0 || atRisk > 0) && (
-            <span
-              className={cn(
-                "rounded-full px-1.5 text-[11px] font-medium tabular-nums",
-                managed > 0 ? "bg-red-500/15 text-red-600 dark:text-red-400" : "bg-amber-500/15 text-amber-700 dark:text-amber-400",
-              )}
-            >
-              {managed > 0 ? managed : atRisk}
-            </span>
-          )}
-        </NavLink>
-      ))}
-    </nav>
+    <kbd className="pointer-events-none inline-flex h-5 items-center rounded border bg-muted px-1.5 font-mono text-[10px] font-medium text-muted-foreground select-none">
+      {children}
+    </kbd>
   )
 }
 
 function UserMenu() {
-  const { t } = useI18n()
+  const { t, lang, setLang } = useI18n()
   const navigate = useNavigate()
   const { data: auth } = useAuthState()
-  const qc = useQueryClient()
-  const logout = useMutation({
-    mutationFn: () => post("/auth/logout"),
-    onSettled: () => {
-      qc.clear()
-      qc.invalidateQueries({ queryKey: ["auth"] })
-    },
-  })
-
+  const logout = useLogout()
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" className="h-auto w-full justify-start gap-2.5 px-2 py-1.5">
-          <div className="flex size-7 items-center justify-center rounded-full bg-muted">
-            <UserIcon className="size-3.5" />
-          </div>
-          <span className="truncate text-sm">{auth?.username}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side="top" className="w-56">
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label={t("header.account")}>
+              <UserIcon className="size-[1.2rem]" />
+            </Button>
+          </DropdownMenuTrigger>
+        </TooltipTrigger>
+        <TooltipContent>{t("header.account")}</TooltipContent>
+      </Tooltip>
+      <DropdownMenuContent align="end" className="min-w-48">
+        <DropdownMenuLabel className="max-w-48 truncate">{auth?.username}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => navigate("/settings?tab=account")}>
           <UserCogIcon /> {t("header.account")}
         </DropdownMenuItem>
+        <LanguageSub lang={lang} setLang={setLang} />
         <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => logout.mutate()} variant="destructive">
+        <DropdownMenuItem onSelect={() => logout.mutate()}>
           <LogOutIcon /> {t("header.logout")}
         </DropdownMenuItem>
       </DropdownMenuContent>
@@ -131,137 +88,154 @@ function UserMenu() {
   )
 }
 
-function PanelStatus() {
+function LanguageSub({ lang, setLang }: { lang: Lang; setLang: (l: Lang) => void }) {
   const { t } = useI18n()
-  const { data } = useStatus()
-  if (!data) return null
-  const snap = data.snapshot
-  let color: "green" | "red" | "gray" = "gray"
-  let label = t("header.notConfigured")
-  if (data.checker.configured) {
-    if (snap.panelOk) {
-      color = "green"
-      label = t("header.panelOk", { version: snap.panelVersion ? `v${snap.panelVersion}` : "" }).trim()
-    } else if (snap.panelErrorCode) {
-      color = "red"
-      label = t("header.panelDown")
-    }
-  }
-  const pill = (
-    <div className="hidden h-7 items-center gap-2 rounded-full border px-2.5 text-xs whitespace-nowrap text-muted-foreground lg:flex">
-      <StatusDot color={color} pulse={color === "red"} />
-      {label}
-    </div>
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <LanguagesIcon /> {t("header.language")}
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent>
+        <DropdownMenuRadioGroup value={lang} onValueChange={(v) => setLang(v as Lang)}>
+          <DropdownMenuRadioItem value="ru">Русский</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="en">English</DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   )
-  if (!snap.panelError) return pill
+}
+
+function MobileMenu() {
+  const { t, lang, setLang } = useI18n()
+  const navigate = useNavigate()
+  const { data: auth } = useAuthState()
+  const logout = useLogout()
+  const check = useCheckNow()
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={t("header.menu")}>
+          <MenuIcon className="size-5" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-52">
+        <DropdownMenuLabel className="max-w-48 truncate">{auth?.username}</DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        {navItems.map((item) => (
+          <DropdownMenuItem key={item.to} onSelect={() => navigate(item.to)}>
+            <item.icon /> {t(item.label)}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuItem onSelect={() => check.mutate()} disabled={check.isPending}>
+          <RefreshCwIcon /> {t("header.checkNow")}
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => navigate("/settings?tab=account")}>
+          <UserCogIcon /> {t("header.account")}
+        </DropdownMenuItem>
+        <LanguageSub lang={lang} setLang={setLang} />
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onSelect={() => logout.mutate()}>
+          <LogOutIcon /> {t("header.logout")}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function NavIcon({ to, label, icon: Icon }: (typeof navItems)[number]) {
+  const { t } = useI18n()
+  // A className callback (NavLink) does not survive Radix Slot, so match the route here.
+  const active = !!useMatch({ path: to, end: false })
   return (
     <Tooltip>
-      <TooltipTrigger asChild>{pill}</TooltipTrigger>
-      <TooltipContent className="max-w-sm break-words">{snap.panelError}</TooltipContent>
+      <TooltipTrigger asChild>
+        <Link
+          to={to}
+          aria-label={t(label)}
+          aria-current={active ? "page" : undefined}
+          className={cn(buttonVariants({ variant: "ghost", size: "icon" }), active && "bg-accent/70 text-accent-foreground")}
+        >
+          <Icon className="size-[1.2rem]" strokeWidth={1.75} />
+        </Link>
+      </TooltipTrigger>
+      <TooltipContent>{t(label)}</TooltipContent>
     </Tooltip>
   )
 }
 
-function CheckNowButton() {
+function Navbar({ onSearch }: { onSearch: () => void }) {
   const { t } = useI18n()
-  const qc = useQueryClient()
-  const check = useMutation({
-    mutationFn: () => post("/check"),
-    onSuccess: () => {
-      toast.success(t("header.checkQueued"))
-      window.setTimeout(() => qc.invalidateQueries({ queryKey: ["status"] }), 1500)
-    },
-    onError: (e: Error) => toast.error(e.message),
-  })
+  const check = useCheckNow()
+  const { data } = useStatus()
+  const now = useNow()
+  useCheckRequests()
+  // The arrows keep turning until the cycle lands, the same signal as the indicator on All nodes.
+  const checking = check.isPending || checkPhase(data, now).kind === "checking"
   return (
-    <Button variant="outline" size="sm" onClick={() => check.mutate()} disabled={check.isPending}>
-      <RefreshCwIcon className={cn(check.isPending && "animate-spin")} />
-      <span className="hidden sm:inline">{t("header.checkNow")}</span>
-    </Button>
-  )
-}
+    <header className="my-4 flex h-14 items-center rounded-md border border-border/60 bg-card px-4 pe-3 shadow-xs sm:px-6 md:h-16">
+      <Link to="/" aria-label={t("nav.dashboard")} className="me-3 rounded-sm py-2 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+        <Wordmark />
+      </Link>
+      <Button variant="outline" className="hidden px-4 text-sm text-muted-foreground md:flex" onClick={onSearch}>
+        <SearchIcon className="-ms-0.5" />
+        {t("cmd.open")}
+        <span className="ms-2 flex items-center gap-0.5">
+          <Kbd>{isMac ? "⌘" : "Ctrl"}</Kbd>
+          <Kbd>K</Kbd>
+        </span>
+      </Button>
 
-function MobileTitle() {
-  const { t } = useI18n()
-  return <span className="truncate text-sm font-semibold md:hidden">{t("app.name")}</span>
-}
+      {/* mobile */}
+      <div className="ms-auto flex items-center md:hidden">
+        <ModeToggle />
+        <Button variant="ghost" size="icon" aria-label={t("cmd.open")} onClick={onSearch}>
+          <SearchIcon className="size-[1.2rem]" />
+        </Button>
+        <MobileMenu />
+      </div>
 
-function Sidebar({ onNavigate, mobile }: { onNavigate?: () => void; mobile?: boolean }) {
-  return (
-    <div className="flex h-full flex-col gap-6 p-3">
-      <div className="pt-1">
-        <Brand />
-      </div>
-      <div className="flex-1">
-        <NavItems onNavigate={onNavigate} />
-      </div>
-      <div className="flex flex-col gap-2">
-        {mobile && (
-          <div className="flex flex-wrap items-center gap-2 px-2">
-            <VersionChip />
-            <LanguageSwitcher />
-          </div>
-        )}
+      {/* desktop */}
+      <nav className="ms-auto hidden items-center md:flex">
+        {navItems.map((item) => (
+          <NavIcon key={item.to} {...item} />
+        ))}
+        <ModeToggle />
         <UserMenu />
-      </div>
-    </div>
+        <Button variant="outline" className="ms-2" onClick={() => check.mutate()} disabled={check.isPending}>
+          <RefreshCwIcon className={cn("-ms-1", checking && "animate-spin motion-reduce:animate-none")} />
+          {t("header.checkNow")}
+        </Button>
+      </nav>
+    </header>
   )
 }
 
 export function AppShell() {
-  const [open, setOpen] = useState(false)
+  const [searchOpen, setSearchOpen] = useState(false)
   return (
-    <div className="flex min-h-svh bg-background">
-      <aside className="sticky top-0 hidden h-svh w-60 shrink-0 border-r bg-sidebar md:block">
-        <Sidebar />
-      </aside>
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-2 border-b bg-background/80 px-4 backdrop-blur md:px-6">
-          <Sheet open={open} onOpenChange={setOpen}>
-            <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="md:hidden">
-                <MenuIcon />
-              </Button>
-            </SheetTrigger>
-            <SheetContent side="left" className="w-64 p-0">
-              <SheetTitle className="sr-only">Menu</SheetTitle>
-              <Sidebar mobile onNavigate={() => setOpen(false)} />
-            </SheetContent>
-          </Sheet>
-          <MobileTitle />
-          <div className="flex-1" />
-          <PanelStatus />
-          <VersionChip className="hidden sm:inline-flex" />
-          <LanguageSwitcher className="hidden sm:inline-flex" />
-          <ThemeSwitcher />
-          <CheckNowButton />
-        </header>
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 md:px-6">
-          <Outlet />
-        </main>
+    <div className="min-h-svh">
+      <div className="container">
+        <Navbar onSearch={() => setSearchOpen(true)} />
       </div>
+      <main className="container relative">
+        <Outlet />
+        <FooterLinks />
+      </main>
+      <CommandPalette open={searchOpen} setOpen={setSearchOpen} />
     </div>
   )
 }
 
-export function PageHeader({
-  title,
-  description,
-  actions,
-  className,
-}: {
-  title: string
-  description?: string
-  actions?: ReactNode
-  className?: string
-}) {
+/** Title block for a page card, Beszel style: a large title with a muted line under it. */
+export function PageHeader({ title, description, actions, className }: { title: string; description?: string; actions?: ReactNode; className?: string }) {
   return (
-    <div className={cn("mb-6 flex flex-wrap items-end justify-between gap-3", className)}>
-      <div className="min-w-0">
-        <h1 className="text-xl font-semibold tracking-tight">{title}</h1>
-        {description && <p className="mt-1 max-w-2xl text-sm text-muted-foreground">{description}</p>}
+    <div className={cn("mb-3 grid w-full items-end gap-x-5 gap-y-3 sm:mb-4 md:flex", className)}>
+      <div className="min-w-0 px-2 sm:px-1">
+        <h1 className="text-card-title mb-2 leading-none font-semibold tracking-tight">{title}</h1>
+        {description && <p className="max-w-3xl text-sm text-pretty text-muted-foreground">{description}</p>}
       </div>
-      {actions}
+      {actions && <div className="ms-auto flex w-full flex-wrap gap-2 md:w-auto md:flex-nowrap">{actions}</div>}
     </div>
   )
 }
